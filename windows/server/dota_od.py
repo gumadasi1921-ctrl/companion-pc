@@ -9,10 +9,14 @@ Só o Steam ID público configurado no painel (SteamID64 ou o número de 32 bits
   /constants/items            nome interno -> id, nome, custo, componentes (e imagem)
   /heroes/{id}/itemPopularity itens mais comprados do herói por fase (tela da partida; a chave é o id do item)
   /benchmarks?hero_id=        percentis de GPM, XPM e last hits/min do herói (média da partida inteira)
+  /explorer?sql=              SQL público (só SELECT montado aqui, só ids numéricos): build do herói no patch atual (habilidades,
+                              talentos, itens iniciais, itens principais e neutros) das partidas PARSEADAS do OpenDota
+  /constants/patch, ability_ids, hero_abilities, abilities   patch atual e nomes/ícones das habilidades e talentos
 Cache em disco (dota-od.json ao lado do config.json, atômico, corrompido vira .bad-<data-hora>): perfil/recentes/heróis/wl
 renovam a cada 10 min só com aparelho conectado; as constantes a cada 7 dias. Limite próprio de 500 chamadas por dia
 (o plano grátis dá 2000/dia e 60/min); 429 ou erro = recuo e a última cópia continua valendo, com a data.
 No log só "OpenDota ok/erro" (nunca ID, nome ou conteúdo). Nada é escrito em nenhuma API."""
+import calendar
 import json
 import logging
 import os
@@ -20,6 +24,7 @@ import re
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from dota_gsi import steam64, STEAM64_BASE
@@ -56,6 +61,18 @@ PH_ORDER = [p for _, p in POP_PHASES]
 BENCH_KEYS = (("gpm", "gold_per_min"), ("xpm", "xp_per_min"), ("lh", "last_hits_per_min"))
 COACH_MIN_S = 300           # antes de 5 min de jogo o ritmo ainda não diz nada
 COACH_ITEMS = 4
+# Build do herói (Explorer SQL). O Explorer só tem detalhe (habilidades, compras, neutros) das partidas parseadas, e no patch
+# atual TODAS são lobby_type=1 (prática/torneio, quase tudo Captain's Mode): não há nenhuma ranked (lobby_type=7) lá, conferido
+# por consulta. O card diz isso; nunca "ranked".
+LOBBY_TYPE = 1
+LOBBY_LABEL = "Prática/torneio"
+BUILD_MIN_N = 100           # abaixo disso o bloco inteiro some
+EXPLORER_TIMEOUT_S = 25
+BUILD_BACKOFF_S = 300       # Explorer lento/fora: tenta de novo em 5 min, sem travar as outras leituras
+SKILL_LEVELS = 18
+CORE_MIN_PCT, SIT_MIN_PCT, MAIN_MIN_COST = 40, 10, 1000   # principal = no inventário final de >= 40% (situacional >= 10%), custo >= 1000
+ATTR_NAME = "special_bonus_attributes"   # o ponto de habilidade gasto em +2 atributos
+TURBO_MODE = 23             # DOTA_GameMode / OpenDota constants/game_mode: "game_mode_turbo"
 
 
 class OdError(Exception):
@@ -81,10 +98,10 @@ def medal(rank_tier):
     return f"{name} {stars}" if 1 <= stars <= 5 and tier < 8 else name
 
 
-def http_get(url):
+def http_get(url, timeout=TIMEOUT_S):
     req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "companion-pc"})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read(MAX_BYTES + 1)
     except urllib.error.HTTPError as e:
         raise OdError("limite" if e.code == 429 else "http", e.code) from None
@@ -171,7 +188,9 @@ def trim_const_heroes(d):
     out = {}
     for h in d.values():
         if isinstance(h, dict) and _i(h.get("id")) and isinstance(h.get("localized_name"), str):
-            out[str(h["id"])] = {"n": h["localized_name"][:40], "img": _img(h.get("img")), "icon": _img(h.get("icon"))}
+            k = h.get("name")
+            out[str(h["id"])] = {"n": h["localized_name"][:40], "img": _img(h.get("img")), "icon": _img(h.get("icon")),
+                                 "k": k if isinstance(k, str) and re.fullmatch(r"npc_dota_hero_[a-z0-9_]{1,40}", k) else None}
     if not out:
         raise OdError("formato")
     return out
@@ -221,13 +240,225 @@ def trim_bench(d):
     return out
 
 
+_NAME = re.compile(r"[a-z0-9_]{1,80}")
+
+
+def trim_const_patch(d):
+    """constants/patch -> {name, ts, prev: {name, ts}|None}: o patch mais novo e o anterior (lançamento em epoch s, UTC)."""
+    if not isinstance(d, list):
+        raise OdError("formato")
+    ok = []
+    for p in d:
+        if not isinstance(p, dict) or not isinstance(p.get("name"), str) or not isinstance(p.get("date"), str):
+            continue
+        try:
+            ts = calendar.timegm(time.strptime(p["date"][:19], "%Y-%m-%dT%H:%M:%S"))
+        except ValueError:
+            continue
+        if re.fullmatch(r"[0-9]{1,2}\.[0-9]{2}[a-z]?", p["name"]):
+            ok.append({"name": p["name"], "ts": ts})
+    ok.sort(key=lambda x: x["ts"])
+    if not ok:
+        raise OdError("formato")
+    return {**ok[-1], "prev": ok[-2] if len(ok) > 1 else None}
+
+
+def trim_abil(ids, habs, abilities, heroes):
+    """{id do herói: {"a": [[id, nome, texto, img] das habilidades que sobem de nível, na ordem do herói],
+    "t": [[id, nome, texto, nível 1..4] dos talentos]}} juntando ability_ids, hero_abilities e abilities.
+    Habilidade sem id conhecido fica de fora (nada é adivinhado)."""
+    if not (isinstance(ids, dict) and isinstance(habs, dict) and isinstance(abilities, dict) and isinstance(heroes, dict)):
+        raise OdError("formato")
+    name2id = {v: int(k) for k, v in ids.items() if isinstance(v, str) and k.isdigit() and _NAME.fullmatch(v)}
+
+    def dn(nm):
+        a = abilities.get(nm)
+        t = a.get("dname") if isinstance(a, dict) else None
+        return (t[:80] if isinstance(t, str) else None), (_img(a.get("img")) if isinstance(a, dict) else None)
+
+    out = {}
+    for hid, h in heroes.items():
+        e = habs.get(h.get("k")) if isinstance(h, dict) and h.get("k") else None
+        if not isinstance(e, dict):
+            continue
+        a, t = [], []
+        for nm in e.get("abilities") or []:
+            if isinstance(nm, str) and nm != "generic_hidden" and nm in name2id:
+                text, img = dn(nm)
+                a.append([name2id[nm], nm, text, img])
+        for x in e.get("talents") or []:
+            nm, lvl = (x.get("name"), x.get("level")) if isinstance(x, dict) else (None, None)
+            if isinstance(nm, str) and nm in name2id and _i(lvl) in (1, 2, 3, 4):
+                t.append([name2id[nm], nm, dn(nm)[0], lvl])
+        if a:
+            out[hid] = {"a": a, "t": t}
+    if not out:
+        raise OdError("formato")
+    return out
+
+
+def hb_sql(hid, t0):
+    """As 5 consultas SELECT da build do herói (só inteiros entram no texto): habilidades por nº do ponto gasto, itens
+    iniciais (tudo comprado em t <= 0), 1ª compra de cada item (tempo médio), inventário final e neutros com encantamento."""
+    f = f"pm.hero_id={int(hid)} and m.lobby_type={LOBBY_TYPE} and m.start_time>={int(t0)}"
+    j = "from player_matches pm join matches m using(match_id)"
+    return {
+        "a": f"select u.o n,u.a,count(*) c {j}, unnest(pm.ability_upgrades_arr) with ordinality as u(a,o) where {f} and u.o<=30 group by 1,2",
+        "s": ("select s,count(*) c from (select (select string_agg(x.v->>'key',',' order by x.v->>'key') from unnest(pm.purchase_log) as x(v) "
+              f"where (x.v->>'time')::int<=0) s {j} where {f} and pm.purchase_log is not null) y group by 1 order by 2 desc limit 5"),
+        "t": ("select k,count(*) n,avg(t) a from (select e.v->>'key' k,min((e.v->>'time')::int) t "
+              f"{j}, unnest(pm.purchase_log) as e(v) where {f} and pm.purchase_log is not null group by pm.match_id,pm.player_slot,e.v->>'key') x "
+              "group by k order by n desc limit 80"),
+        "f": "select i,count(*) c from (" + " union all ".join(f"select item_{n} i {j} where {f}" for n in range(6)) + ") x group by 1 order by 2 desc limit 60",
+        "n": ("select e.v->>'item_neutral' k,e.v->>'item_neutral_enhancement' en,count(distinct (pm.match_id,pm.player_slot)) c "
+              f"{j}, unnest(pm.neutral_item_history) as e(v) where {f} group by 1,2 order by 3 desc limit 80"),
+    }
+
+
+def _rows(d):
+    r = d.get("rows") if isinstance(d, dict) else None
+    if not isinstance(r, list):
+        raise OdError("formato")
+    return [x for x in r if isinstance(x, dict)]
+
+
+def _num(v):
+    try:
+        return float(v) if not isinstance(v, bool) and v is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _en_label(k):
+    """'enhancement_alert' -> 'Alert' (o nome do jogo, em inglês; só tira o prefixo)."""
+    if not isinstance(k, str) or not re.fullmatch(r"enhancement_[a-z0-9_]{1,40}", k):
+        return None
+    return k[len("enhancement_"):].replace("_", " ").capitalize()
+
+
+def talent_ids(ids):
+    """Ids de TODOS os talentos (special_bonus_*) do ability_ids: um talento de outro patch ainda é um talento na ordem de habilidades."""
+    if not isinstance(ids, dict):
+        raise OdError("formato")
+    return sorted(int(k) for k, v in ids.items() if k.isdigit() and isinstance(v, str) and v.startswith("special_bonus") and v != ATTR_NAME)
+
+
+def attr_ids(ids):
+    """Id do "Bônus de atributos" (ponto gasto em +2 atributos): não é talento nem habilidade."""
+    return sorted(int(k) for k, v in ids.items() if k.isdigit() and v == ATTR_NAME) if isinstance(ids, dict) else []
+
+
+def trim_hb(raw, cat, ab, patch, win=None, tal_ids=(), attr=()):
+    """Linhas do Explorer -> build agregada do herói. cat = catálogo de itens {chave: {id, n, cost}}, ab = {"a","t"} do herói.
+    Cada bloco só existe com >= BUILD_MIN_N jogadores na amostra dele; sem isso o campo fica None (a tela esconde)."""
+    ra, rs, rt, rf, rn = (_rows(raw[k]) for k in ("a", "s", "t", "f", "n"))
+    byid = {v["id"]: k for k, v in cat.items()}
+    by_o = {}
+    for r in ra:
+        o, a, c = _i(r.get("n")), _i(r.get("a")), _i(r.get("c"))
+        if o and a and c:
+            by_o.setdefault(o, {})[a] = c
+    n_a = sum(by_o.get(1, {}).values())
+    abil = {x[0]: x for x in ab["a"]}
+    tal = {x[0]: x for x in ab["t"]}
+    tal_set = set(tal_ids)
+    out = {"n_a": n_a, "n_p": 0, "skills": None, "talents": None, "start": None, "core": None, "sit": None, "neutrals": None}
+    if n_a >= BUILD_MIN_N:
+        seq = []
+        for n in range(1, SKILL_LEVELS + 1):
+            row = by_o.get(n) or {}
+            tot = sum(row.values())
+            if not row or tot < BUILD_MIN_N:
+                seq = None
+                break
+            a, c = max(row.items(), key=lambda kv: kv[1])
+            is_t, is_a = a in tal or a in tal_set, a in attr       # talento (mesmo de outro patch) ou +atributos = marca, sem nome
+            if a not in abil and not is_t and not is_a:
+                seq = None            # líder sem identificação: a linha some em vez de chutar
+                break
+            seq.append({"id": a, "pct": round(100 * c / tot), "tal": is_t, "attr": is_a})
+        if seq:
+            leveled = [x for x in ab["a"] if sum(by_o.get(o, {}).get(x[0], 0) for o in by_o) >= 0.05 * n_a]
+            letters = len(leveled) == 4          # Q W E R só quando o herói tem exatamente 4 habilidades que sobem
+            key = {x[0]: "QWER"[i] for i, x in enumerate(leveled)} if letters else {}
+            for q in seq:
+                q["k"] = key.get(q["id"])
+            out["skills"] = {"seq": seq, "letters": letters,
+                             "abil": [{"id": x[0], "n": x[2], "k": key.get(x[0])} for x in leveled]}
+        rows = []
+        for lv in (1, 2, 3, 4):
+            pair = [x for x in ab["t"] if x[3] == lv]
+            if len(pair) != 2:
+                continue
+            cs = [sum(by_o.get(o, {}).get(x[0], 0) for o in by_o) for x in pair]
+            if sum(cs) < BUILD_MIN_N:
+                continue
+            rows.append({"lvl": 10 + 5 * (lv - 1), "top": 0 if cs[0] >= cs[1] else 1,
+                         "o": [{"id": x[0], "n": x[2], "pct": round(100 * c / sum(cs))} for x, c in zip(pair, cs)]})
+        out["talents"] = rows or None
+    n_p = max((_i(r.get("n")) or 0 for r in rt), default=0)
+    out["n_p"] = n_p
+    if n_p >= BUILD_MIN_N:
+        avg = {r.get("k"): _num(r.get("a")) for r in rt if isinstance(r.get("k"), str)}
+        sets = []
+        for r in rs:
+            c, s = _i(r.get("c")), r.get("s")
+            if not c or not isinstance(s, str) or not s:
+                continue
+            cnt = {}
+            for k in s.split(","):
+                cnt[k] = cnt.get(k, 0) + 1
+            if any(k not in cat for k in cnt):
+                continue
+            sets.append({"pct": round(100 * c / n_p), "items": [{"id": cat[k]["id"], "n": cat[k]["n"], "q": q} for k, q in cnt.items()]})
+        out["start"] = sets[:2] or None
+        core, sit = [], []
+        for r in rf:
+            iid, c = _i(r.get("i")), _i(r.get("c"))
+            k = byid.get(iid)
+            if not k or not c or k.startswith("recipe_") or (cat[k]["cost"] or 0) < MAIN_MIN_COST:
+                continue
+            pct, t = round(100 * c / n_p), avg.get(k)
+            e = {"id": iid, "n": cat[k]["n"], "cost": cat[k]["cost"], "pct": pct, "min": round(t / 60) if t is not None and t > 0 else None}
+            if pct >= CORE_MIN_PCT:
+                core.append(e)
+            elif pct >= SIT_MIN_PCT:
+                sit.append(e)
+        core.sort(key=lambda e: (e["min"] is None, e["min"] or 0, -e["pct"]))
+        sit.sort(key=lambda e: -e["pct"])
+        out["core"], out["sit"] = core[:8] or None, sit[:6] or None
+        agg = {}
+        for r in rn:
+            k, en, c = r.get("k"), r.get("en"), _i(r.get("c"))
+            if not isinstance(k, str) or k not in cat or not c:
+                continue
+            g = agg.setdefault(k, {"c": 0, "ens": {}})
+            g["c"] += c
+            lab = _en_label(en)
+            if lab:
+                g["ens"][lab] = g["ens"].get(lab, 0) + c
+        neu = []
+        for k, g in agg.items():
+            en = max(g["ens"].items(), key=lambda kv: kv[1]) if g["ens"] else None
+            neu.append({"id": cat[k]["id"], "n": cat[k]["n"], "pct": round(100 * g["c"] / n_p),
+                        "en": en[0] if en else None, "en_pct": round(100 * en[1] / g["c"]) if en else None})
+        neu.sort(key=lambda e: -e["pct"])
+        out["neutrals"] = neu[:6] or None     # sem tier: o constants/items do OpenDota não tem o campo (conferido), nada de agrupar
+    out["patch"], out["t0"] = patch["name"], patch["ts"]
+    out["win"] = (win or {}).get("label") or patch["name"]      # patch(es) da amostra, p.ex. "7.41–7.42"
+    out["since"] = (win or {}).get("since") or patch["ts"]
+    return out
+
+
 class OpenDota:
     def __init__(self, path, steam_fn, fetch=http_get, clock=time.time):
         self.path, self.steam_fn, self.fetch, self.clock = path, steam_fn, fetch, clock
         self.lock = threading.Lock()
         self.data = self._load()
         self.blocked_until = 0.0
-        self.error = None            # tipo do último erro (None = ok)
+        self.hb_err = None
+        self.hb_blocked_until = 0.0  # Explorer (build do herói) fora/lento: recuo próprio
+        self.error = None           # tipo do último erro (None = ok)
         self.watch = None            # {"id", "since", "last", "calls"}
         self.official = None         # entrada de recentMatches da partida observada, quando aparece
         self.match_batch_at = -1e12  # última leitura em lote de /matches/{id}
@@ -247,6 +478,7 @@ class OpenDota:
                 d.setdefault("matches", {})
                 d.setdefault("pop", {})
                 d.setdefault("bench", {})
+                d.setdefault("hb", {})
                 return d
         except FileNotFoundError:
             pass
@@ -255,7 +487,7 @@ class OpenDota:
                 os.replace(self.path, self.path.with_name(self.path.name + ".bad-" + time.strftime("%Y%m%d-%H%M%S")))
             except OSError:
                 pass
-        return {"v": 1, "account": None, "sec": {}, "consts": {}, "matches": {}, "pop": {}, "bench": {}, "calls": {"day": "", "n": 0}}
+        return {"v": 1, "account": None, "sec": {}, "consts": {}, "matches": {}, "pop": {}, "bench": {}, "hb": {}, "calls": {"day": "", "n": 0}}
 
     def _save(self):
         try:
@@ -295,19 +527,24 @@ class OpenDota:
             raise OdError("cota")
         c["n"] += 1
         try:
-            return self.fetch(BASE + path)
+            return self.fetch(BASE + path, timeout=EXPLORER_TIMEOUT_S) if path.startswith("/explorer") else self.fetch(BASE + path)
         except OdError as e:
-            if e.code != 404:   # 404 = esta partida/perfil não existe lá; não é motivo para parar as outras leituras
+            if path.startswith("/explorer") and e.kind != "limite":
+                self.hb_blocked_until = now + BUILD_BACKOFF_S     # Explorer lento/fora só segura a build; o resto segue
+            elif e.code != 404:   # 404 = esta partida/perfil não existe lá; não é motivo para parar as outras leituras
                 self.blocked_until = now + (BACKOFF_429_S if e.kind == "limite" else BACKOFF_ERR_S)
             raise
 
-    def _fill(self, group, key, path, trim):
-        d = trim(self._get(path))
+    def _store(self, group, key, d):
         self.data[group][key] = {"at": int(self.clock()), "d": d}
-        if group in ("pop", "bench") and len(self.data[group]) > HERO_KEEP:
+        if group in ("pop", "bench", "hb") and len(self.data[group]) > HERO_KEEP:
             for k in sorted(self.data[group], key=lambda k: self.data[group][k]["at"])[:-HERO_KEEP]:
                 del self.data[group][k]
         self._save()
+
+    def _fill(self, group, key, path, trim):
+        d = trim(self._get(path))
+        self._store(group, key, d)
         if group == "sec" and key == "recent" and self.on_recent:
             try:
                 self.on_recent(d)
@@ -352,6 +589,13 @@ class OpenDota:
                 todo.append(("pop", k))
             if self._stale("bench", k, HERO_TTL_S):
                 todo.append(("bench", k))
+            if self.clock() >= self.hb_blocked_until:
+                if self._stale("consts", "patch", CONST_TTL_S):
+                    todo.append(("consts", "patch"))
+                if self._stale("consts", "abil", CONST_TTL_S) or not self._heroes_have_key():
+                    todo.append(("consts", "abil"))
+                if self._hb_stale(k):
+                    todo.append(("hb", k))
         if acc:
             todo += [("sec", s) for s in SECTIONS if self._stale("sec", s, TTL_S)]
             if self._watching() and self.clock() - self.watch["last"] >= WATCH_EVERY_S and ("sec", "recent") not in todo:
@@ -359,6 +603,17 @@ class OpenDota:
             if self._batch_ok() and self._missing_matches():
                 todo.append(("match", None))
         return todo
+
+    def _heroes_have_key(self):
+        d = (self.data["consts"].get("heroes") or {}).get("d")
+        return not d or "k" in next(iter(d.values()))      # cópia antiga (sem o nome interno) = relê uma vez
+
+    def _patch(self):
+        return (self.data["consts"].get("patch") or {}).get("d")
+
+    def _hb_stale(self, k):
+        e, p = self.data["hb"].get(k), self._patch()
+        return not e or self.clock() - e["at"] >= HERO_TTL_S or (p is not None and e["d"].get("t0") != p["ts"])
 
     def _items_have_components(self):
         d = (self.data["consts"].get("items") or {}).get("d")
@@ -394,8 +649,12 @@ class OpenDota:
                     if group in ("pop", "bench"):
                         self._fill(group, key, f"/heroes/{key}/itemPopularity" if group == "pop" else f"/benchmarks?hero_id={key}",
                                    trim_pop if group == "pop" else trim_bench)
+                    elif group == "hb":
+                        self._fill_hb(key)
+                    elif group == "consts" and key == "abil":
+                        self._fill_abil()
                     elif group == "consts":
-                        self._fill("consts", key, f"/constants/{key}", trim_const_heroes if key == "heroes" else trim_const_items)
+                        self._fill("consts", key, f"/constants/{key}", {"heroes": trim_const_heroes, "items": trim_const_items, "patch": trim_const_patch}[key])
                     else:
                         path = {"profile": f"/players/{acc}", "recent": f"/players/{acc}/recentMatches",
                                 "heroes": f"/players/{acc}/heroes", "wl": f"/players/{acc}/wl"}[key]
@@ -410,6 +669,12 @@ class OpenDota:
                         log.info("OpenDota ok")
                     self.error = None
                 except OdError as e:
+                    if group == "hb" or (group == "consts" and key in ("patch", "abil")):
+                        if e.kind != "espera" and self.hb_err != e.kind:
+                            log.warning("OpenDota build erro (%s)", e.kind)
+                        self.hb_err = e.kind          # só a build do herói fica sem dado; perfil/partidas seguem
+                        self.hb_blocked_until = max(self.hb_blocked_until, self.clock() + 60)
+                        continue
                     if e.kind != "espera" and self.error != e.kind:
                         log.warning("OpenDota erro (%s)", e.kind)
                     self.error = e.kind
@@ -418,6 +683,38 @@ class OpenDota:
             if acc and self._batch_ok() and self._missing_matches():
                 changed = self._fetch_matches(acc) or changed
             return changed
+
+    def _fill_abil(self):
+        """Nomes/ícones de habilidades e talentos (3 leituras de constantes; renova a cada 7 dias com o resto)."""
+        hs = (self.data["consts"].get("heroes") or {}).get("d")
+        if not hs or not self._heroes_have_key():
+            raise OdError("espera")
+        ids = self._get("/constants/ability_ids")
+        d = trim_abil(ids, self._get("/constants/hero_abilities"), self._get("/constants/abilities"), hs)
+        self.data["consts"]["abil"] = {"at": int(self.clock()), "d": d, "tal": talent_ids(ids), "attr": attr_ids(ids)}
+        self._save()
+
+    def _fill_hb(self, key):
+        """Build do herói: SELECTs no Explorer (sem token). Amostra = o patch atual; com menos de BUILD_MIN_N jogadores nele
+        (patch novo, quase só torneio) amplia para "patch anterior + atual", dito no card. Falha = a cópia anterior fica
+        (ou nada); nunca estimativa."""
+        patch, cat = self._patch(), (self.data["consts"].get("items") or {}).get("d")
+        ab = ((self.data["consts"].get("abil") or {}).get("d") or {}).get(key)
+        if not patch or not cat or not ab:
+            raise OdError("espera")
+        wins = [{"label": patch["name"], "since": patch["ts"]}]
+        if patch.get("prev"):
+            wins.append({"label": f'{patch["prev"]["name"]}–{patch["name"]}', "since": patch["prev"]["ts"]})
+        q = lambda sql: self._get("/explorer?sql=" + urllib.parse.quote(sql, safe=""))   # noqa: E731
+        for i, w in enumerate(wins):
+            sqls = hb_sql(int(key), w["since"])
+            a = q(sqls["a"])
+            enough = sum(r.get("c") or 0 for r in _rows(a) if r.get("n") == 1) >= BUILD_MIN_N
+            if enough or i == len(wins) - 1:
+                raw = {"a": a, **({k: q(sqls[k]) for k in ("s", "t", "f", "n")} if enough else {k: {"rows": []} for k in ("s", "t", "f", "n")})}
+                self._store("hb", key, trim_hb(raw, cat, ab, patch, w, (self.data["consts"].get("abil") or {}).get("tal") or (), (self.data["consts"].get("abil") or {}).get("attr") or ()))
+                self.hb_err = None
+                return
 
     def _fetch_matches(self, acc):
         """Até MATCH_BATCH partidas por ciclo, da mais nova para a mais velha."""
@@ -493,8 +790,8 @@ class OpenDota:
     def coach(self, hid, live):
         """Bloco da partida: próximos itens, farm e meta de last hits. Só dado real do OpenDota + a GSI; sem cópia = None.
         {'items': {...}|None, 'farm': {...}|None, 'goal': {...}|None}."""
-        if not (isinstance(live, dict) and isinstance(hid, int)):
-            return None
+        if not (isinstance(live, dict) and isinstance(hid, int)) or live.get("game_mode") == TURBO_MODE:
+            return None      # Turbo: o ritmo (minutos, percentis, meta de LH) é outro; nada é comparado com as outras partidas
         pop, bench = (self.data["pop"].get(str(hid)) or {}).get("d"), (self.data["bench"].get(str(hid)) or {}).get("d")
         cat, byid = (self.data["consts"].get("items") or {}).get("d"), self._item_index()
         clock, gold = live.get("clock_s"), live.get("gold")
@@ -542,8 +839,45 @@ class OpenDota:
                                    "pct": max(0, min(100, round(100 * lh / need))) if need > 0 else None}
         return out if any(out.values()) else None
 
+    def hero_build(self, hid, turbo=False):
+        """Build agregada do herói (habilidades, talentos, itens, neutros) do patch ATUAL, ou None (sem cópia, cópia de outro
+        patch, ou nenhum bloco com amostra suficiente). turbo=True tira os minutos (o ritmo do Turbo é outro)."""
+        e, p = self.data["hb"].get(str(hid)), self._patch()
+        d = e["d"] if e else None
+        if not d or not p or d.get("t0") != p["ts"] or not any(d.get(k) for k in ("skills", "talents", "start", "core", "sit", "neutrals")):
+            return None
+        out = {**d, "label": LOBBY_LABEL, "at": e["at"]}
+        if turbo:
+            for k in ("core", "sit"):
+                out[k] = [{**x, "min": None} for x in d[k]] if d.get(k) else None
+        return out
+
+    def hb_now(self, hid, live):
+        """Na partida: nível do herói (GSI), o próximo item principal que ainda não tenho e os principais já prontos.
+        Só leitura da build guardada + inventário da GSI; sem nada de novo, None."""
+        d = (self.data["hb"].get(str(hid)) or {}).get("d")
+        if not d or not isinstance(live, dict):
+            return None
+        byid = self._item_index()
+        have = [x.get("item_id") for x in live.get("items_detail") or [] if isinstance(x, dict) and isinstance(x.get("item_id"), int)]
+        owned = self._owned(have)
+        core = d.get("core") or []
+        done = [x["id"] for x in core if byid.get(x["id"]) in owned]
+        nxt = next((x["id"] for x in core if byid.get(x["id"]) not in owned), None)
+        lv = live.get("level")
+        return {"level": lv if isinstance(lv, int) and 1 <= lv <= 30 else None, "next_id": nxt, "done": done}
+
+    def abil_img(self, aid):
+        for h in ((self.data["consts"].get("abil") or {}).get("d") or {}).values():
+            for x in h["a"]:
+                if x[0] == aid:
+                    return x[3]
+        return None
+
     def img_path(self, kind, ident):
         """Caminho da imagem no CDN da Valve para um id JÁ conhecido (hero icon|portrait|loadout, ou item); senão None."""
+        if kind == "abil":
+            return self.abil_img(ident)
         if kind == "item":
             for it in list(((self.data["consts"].get("items") or {}).get("d", {})).values()):
                 if it["id"] == ident:

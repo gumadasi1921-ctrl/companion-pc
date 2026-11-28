@@ -12,6 +12,8 @@ import time
 import urllib.error
 import urllib.request
 
+from dota_od import TURBO_MODE
+
 log = logging.getLogger("companion.dota")
 
 DEFAULT_CFG = {"bridge": "http://127.0.0.1:32123/companion/v1/state", "auto_open": True,
@@ -71,10 +73,16 @@ def compose(bridge, up, gsi, od, lookup, running, started, od_status=None):
     if isinstance(h, dict) and h.get("mine") is None and od is not None and h.get("hero_id"):
         out["hero"] = {**h, "mine": od.hero_mine(h["hero_id"])}
     lv = out.get("live")
-    if out.get("phase") == "game" and isinstance(lv, dict) and od is not None and hasattr(od, "coach") and isinstance(h, dict) and isinstance(h.get("hero_id"), int):
-        c = od.coach(h["hero_id"], lv)
+    hid = h.get("hero_id") if isinstance(h, dict) else None
+    turbo = isinstance(lv, dict) and lv.get("game_mode") == TURBO_MODE      # só pelo game_mode que a GSI informou; sem ele = modo desconhecido
+    if out.get("phase") == "game" and isinstance(lv, dict) and od is not None and hasattr(od, "coach") and isinstance(hid, int):
+        c = od.coach(hid, lv)
         if c:
             out["live"] = {**lv, "coach": c}
+    if out.get("phase") in ("pregame", "game") and od is not None and hasattr(od, "hero_build") and isinstance(hid, int):
+        hb = od.hero_build(hid, turbo)
+        if hb:
+            out["hbuild"] = {**hb, "turbo": turbo, "now": od.hb_now(hid, lv) if out["phase"] == "game" else None}
     r = out.get("result")
     off = getattr(od, "official", None) if od is not None else None
     if isinstance(r, dict) and off and r.get("match_id") == off.get("match_id"):

@@ -1,6 +1,6 @@
 """Proxy de imagens da ponte do DotaCopilot (docs/dota-bridge.md, "Imagens").
 
-GET /dota/img/hero/<id>?kind=icon|portrait|loadout&k=<chave> e GET /dota/img/item/<id>?k=<chave>.
+GET /dota/img/hero/<id>?kind=icon|portrait|loadout&k=<chave> e GET /dota/img/item/<id>?k=<chave> (e /dota/img/abil/<id>, ícone de habilidade, só do CDN da Valve).
 Só ids numéricos e kinds da lista chegam à busca: nunca URL nem caminho livre. A imagem vem da ponte local
 (http://127.0.0.1:<porta>/companion/v1/img/..., urllib, timeout 2 s, sem proxy do sistema) e fica em disco
 (dota-img/ ao lado do servidor, limite de 50 MB: apaga as mais antigas); as próximas vezes saem do disco.
@@ -35,7 +35,7 @@ CDN_HOST = "https://cdn.cloudflare.steamstatic.com"
 PNG = b"\x89PNG\r\n\x1a\n"
 KEY_LABEL = b"dota-img-v1"
 _ID = re.compile(r"[0-9]{1,10}")
-_NAME = re.compile(r"(hero-[0-9]+-(icon|portrait|loadout)|item-[0-9]+|rank-[0-8]|star-[1-5])\.png|avatar-[0-9a-f]{40}\.jpg")
+_NAME = re.compile(r"(hero-[0-9]+-(icon|portrait|loadout)|item-[0-9]+|abil-[0-9]+|rank-[0-8]|star-[1-5])\.png|avatar-[0-9a-f]{40}\.jpg")
 JPG = b"\xff\xd8\xff"
 _EXT = {"rank": re.compile(r"[0-8]"), "star": re.compile(r"[1-5]"), "avatar": re.compile(r"[0-9a-f]{40}")}
 
@@ -76,7 +76,7 @@ class ImageProxy:
         """(arquivo_no_cache, caminho_na_ponte) ou (None, resposta_de_erro)."""
         path, _, query = target.partition("?")
         parts = path.split("/")
-        if len(parts) != 5 or parts[:3] != ["", "dota", "img"] or parts[3] not in ("hero", "item", "rank", "star", "avatar"):
+        if len(parts) != 5 or parts[:3] != ["", "dota", "img"] or parts[3] not in ("hero", "item", "abil", "rank", "star", "avatar"):
             return None, _reply(404, b"nao encontrado\n")
         try:
             q = urllib.parse.parse_qs(query, keep_blank_values=True, max_num_fields=8)
@@ -95,6 +95,8 @@ class ImageProxy:
         ident = int(parts[4])
         if parts[3] == "item":
             return (f"item-{ident}.png", f"item/{ident}"), None
+        if parts[3] == "abil":      # ícone de habilidade: só o CDN da Valve, para id já conhecido (a ponte não serve)
+            return (f"abil-{ident}.png", ("cdn", ident)), None
         kinds = q.get("kind", [DEFAULT_KIND])
         if len(kinds) != 1 or kinds[0] not in KINDS:
             return None, _reply(400, b"kind invalido\n")
@@ -109,6 +111,12 @@ class ImageProxy:
         cached = self._read_cache(name)
         if cached is not None:
             return self._ok(cached, "image/jpeg" if name.endswith(".jpg") else "image/png")
+        if isinstance(remote, tuple) and remote[0] == "cdn":
+            body = self._cdn(name)
+            if body is None:
+                return _reply(404, b"imagem indisponivel\n")
+            self._store(name, body)
+            return self._ok(body)
         if isinstance(remote, tuple):      # imagem externa de id conhecido
             body = self._ext(remote[1], remote[2], name)
             if body is None:
@@ -151,10 +159,11 @@ class ImageProxy:
         """PNG do CDN da Valve para o arquivo pedido, ou None (sem fonte/erro: vale a resposta de erro da ponte)."""
         if self.cdn_path is None or self.clock() < self.cdn_down_until:
             return None
-        m = re.fullmatch(r"hero-([0-9]+)-(icon|portrait|loadout)\.png|item-([0-9]+)\.png", name)
+        m = re.fullmatch(r"hero-([0-9]+)-(icon|portrait|loadout)\.png|item-([0-9]+)\.png|abil-([0-9]+)\.png", name)
         if not m:
             return None
-        path = self.cdn_path("item", int(m.group(3))) if m.group(3) else self.cdn_path(m.group(2), int(m.group(1)))
+        path = (self.cdn_path("item", int(m.group(3))) if m.group(3) else self.cdn_path("abil", int(m.group(4))) if m.group(4)
+                else self.cdn_path(m.group(2), int(m.group(1))))
         if not path or not path.startswith("/apps/dota2/images/") or ".." in path or "?" in path:
             return None
         try:

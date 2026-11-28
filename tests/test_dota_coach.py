@@ -42,6 +42,8 @@ class Net:
             return fx("coach-pop")
         if path == "/benchmarks?hero_id=74":
             return fx("coach-bench")
+        if path in ("/constants/patch", "/constants/ability_ids", "/constants/hero_abilities", "/constants/abilities") or path.startswith("/explorer"):
+            raise dota_od.OdError("http", 404)      # a build do herói tem teste próprio (test_dota_build.py)
         raise AssertionError(path)
 
 
@@ -55,6 +57,14 @@ class Clock:
 def mk(d, steam=""):
     net, clock = Net(), Clock()
     return dota_od.OpenDota(Path(d, "dota-od.json"), lambda: steam, net, clock), net, clock
+
+
+HB_PATHS = ("/constants/patch", "/constants/ability_ids", "/constants/hero_abilities", "/constants/abilities", "/explorer")
+
+
+def core(needs):
+    """needs() sem a build do herói (patch, habilidades, hb), que tem teste próprio."""
+    return [t for t in needs if t[0] != "hb" and t not in (("consts", "patch"), ("consts", "abil"))]
 
 
 def live(clock_s=700, gold=1000, gpm=500, xpm=600, lh=60, items=()):
@@ -81,17 +91,17 @@ def main():
 
     with tempfile.TemporaryDirectory() as d:
         od, net, clock = mk(d)
-        check("sem herói da partida: nada a ler de heróis (e sem Steam ID só as constantes)", od.needs(True) == [("consts", "heroes"), ("consts", "items")])
+        check("sem herói da partida: nada a ler de heróis (e sem Steam ID só as constantes)", core(od.needs(True)) == [("consts", "heroes"), ("consts", "items")])
         od.want_hero(74)
-        check("com herói: itemPopularity e benchmarks entram, sem precisar de Steam ID", od.needs(True)[2:] == [("pop", "74"), ("bench", "74")])
+        check("com herói: itemPopularity e benchmarks entram, sem precisar de Steam ID", core(od.needs(True))[2:] == [("pop", "74"), ("bench", "74")])
         check("sem aparelho nada é lido", od.needs(False) == [])
         check("coach sem cópia = None", od.coach(74, live()) is None)
-        check("refresh lê constantes + 2 por herói, só GET", od.refresh() and sorted(net.calls) == sorted(["/constants/heroes", "/constants/items", "/heroes/74/itemPopularity", "/benchmarks?hero_id=74"]), str(net.calls))
-        check("segunda vez dentro do TTL: nada vence", od.needs(True) == [] and not od.due(True))
+        check("refresh lê constantes + 2 por herói, só GET", od.refresh() and sorted(c for c in net.calls if not c.startswith(HB_PATHS)) == sorted(["/constants/heroes", "/constants/items", "/heroes/74/itemPopularity", "/benchmarks?hero_id=74"]), str(net.calls))
+        check("segunda vez dentro do TTL: nada vence", core(od.needs(True)) == [])
         clock.t += dota_od.HERO_TTL_S + 1
-        check("depois de 24 h só os dados do herói vencem", od.needs(True) == [("pop", "74"), ("bench", "74")])
+        check("depois de 24 h só os dados do herói vencem", core(od.needs(True)) == [("pop", "74"), ("bench", "74")])
         od.want_hero(None)
-        check("herói fora da partida: não relê", od.needs(True) == [])
+        check("herói fora da partida: não relê", core(od.needs(True)) == [])
         od.want_hero(True)
         check("want_hero recusa bool", od.want is None)
 
@@ -160,7 +170,7 @@ def main():
         check("catálogo antigo sem componentes é relido", ("consts", "items") in od.needs(True))
         net.calls.clear()
         od.refresh()
-        check("relê o catálogo (e, como o TTL do herói já tinha vencido, os dados do herói)", net.calls[0] == "/constants/items" and len(net.calls) == 3, str(net.calls))
+        check("relê o catálogo (e, como o TTL do herói já tinha vencido, os dados do herói)", net.calls[0] == "/constants/items" and len([c for c in net.calls if not c.startswith(HB_PATHS)]) == 3, str(net.calls))
 
         # erro de rede mantém a última cópia
         clock.t += dota_od.HERO_TTL_S + 1

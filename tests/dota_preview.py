@@ -4,7 +4,7 @@ loadout 448x678, item 88x64) + uma CÓPIA do servidor em pasta temporária, em p
   py -3 tests/dota_preview.py [porta_do_app=8800] [porta_da_ponte=8801]
 Imprime a URL do app (com o token de teste). Trocar a fase da ponte: GET http://127.0.0.1:<ponte>/__set/<fase>
 (offline|menu|draft|pregame|game|postgame|down = ponte fora do ar) e, no app, a tela Dota consulta de novo ao abrir.
-/__gsi/<menu|draft|pregame|game|game-early|game-mid|game-late|postgame|off> manda a GSI do Dota (sem Copilot: use /__set/down) e /__od/<on|off> liga/desliga o OpenDota
+/__gsi/<menu|draft|pregame|game|game-early|game-mid|game-late|hb-pregame|hb-game|hb-turbo|postgame|off> manda a GSI do Dota (sem Copilot: use /__set/down) e /__od/<on|off> liga/desliga o OpenDota
 falso (perfil do fixture od-*.json; imagens de herói/item vêm do CDN real da Valve). /__missing/<id,id> faz a ponte responder 404 nas imagens desses heróis (e /__missing/ limpa). Encerra com Ctrl+C
 ou apagando o arquivo "stop" da pasta temporária impressa."""
 import http.server
@@ -28,8 +28,36 @@ PHASES = ("offline", "menu", "draft", "pregame", "game", "postgame")
 SIZES = {"icon": (32, 32), "portrait": (128, 72), "loadout": (448, 678), "item": (88, 64)}
 STATE = {"phase": "menu", "missing": set(), "state": None, "gsi": None, "od_off": False}
 OD_ROUTES = {"/players/1": "od-player", "/players/1/recentMatches": "od-recent", "/players/1/heroes": "od-heroes", "/players/1/wl": "od-wl",
-             "/constants/heroes": "od-constants-heroes", "/constants/items": "od-coach-items",
-             "/heroes/74/itemPopularity": "od-coach-pop", "/benchmarks?hero_id=74": "od-coach-bench"}   # partida: itens/percentis do herói 74 (Invoker)
+             
+             "/heroes/74/itemPopularity": "od-coach-pop", "/benchmarks?hero_id=74": "od-coach-bench",   # partida: itens/percentis do herói 74 (Invoker)
+             "/heroes/1/itemPopularity": "od-coach-pop", "/benchmarks?hero_id=1": "od-coach-bench"}
+HB = json.loads((FIX / "od-hb.json").read_text(encoding="utf-8"))     # build do herói 1 (Anti-Mage): constantes + linhas do Explorer
+
+
+def hb_route(path, query):
+    """Constantes da build e o Explorer falso (patch atual com 1 jogador por linha = amplia para a janela 7.41–7.42, como no real)."""
+    import re
+    import urllib.parse
+    if path == "/constants/patch":
+        return HB["patch"]
+    if path == "/constants/ability_ids":
+        return HB["ability_ids"]
+    if path == "/constants/hero_abilities":
+        return HB["hero_abilities"]
+    if path == "/constants/abilities":
+        return HB["abilities"]
+    if path == "/explorer":
+        sql = urllib.parse.unquote(query.split("sql=", 1)[1])
+        k = ("a" if "ability_upgrades_arr" in sql else "s" if "string_agg" in sql else "t" if "avg(t)" in sql else "f" if "union all" in sql else "n")
+        rows = HB["explorer"][k]["rows"]
+        import sys as _s
+        _s.path.insert(0, str(SRC))
+        import dota_od
+        since = int(re.search(r"start_time>=(\d+)", sql).group(1))
+        if since == dota_od.trim_const_patch(HB["patch"])["ts"]:
+            rows = [{**r, "c": 1} for r in rows] if k == "a" else rows[:1]
+        return {"rows": rows}
+    return None
 
 
 def png(kind, ident):
@@ -73,6 +101,15 @@ class Fake(http.server.BaseHTTPRequestHandler):
             return self.send(200, b"ok")
         if path.startswith("/matches/") and not STATE["od_off"]:
             return self.send(200, (FIX / "od-match.json").read_bytes(), "application/json")
+        if (path.startswith("/constants/") and path != "/constants/heroes" and path != "/constants/items") or path == "/explorer":
+            if STATE["od_off"]:
+                return self.send(503)
+            r = hb_route(path, query)
+            return self.send(200, json.dumps(r).encode(), "application/json") if r is not None else self.send(404)
+        if path == "/constants/heroes" and not STATE["od_off"]:     # heróis do fixture + o herói 1 da build
+            return self.send(200, json.dumps({**json.loads((FIX / "od-constants-heroes.json").read_text(encoding="utf-8")), **HB["heroes"]}).encode(), "application/json")
+        if path == "/constants/items" and not STATE["od_off"]:      # catálogo da partida + os itens da build (chaves repetidas valem iguais)
+            return self.send(200, json.dumps({**json.loads((FIX / "od-coach-items.json").read_text(encoding="utf-8")), **HB["items"]}).encode(), "application/json")
         if path in OD_ROUTES or full in OD_ROUTES:
             if STATE["od_off"]:
                 return self.send(503)

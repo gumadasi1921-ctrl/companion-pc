@@ -79,7 +79,8 @@ def sanitize(p):
     return {
         "map": {"game_state": _str(m.get("game_state"), 60), "matchid": _str(str(m["matchid"]), 24) if m.get("matchid") not in (None, "") else None,
                 "clock": _num(m.get("clock_time")), "day": m["daytime"] if isinstance(m.get("daytime"), bool) else None,
-                "win_team": _str(m.get("win_team"), 12)} if m else None,
+                "win_team": _str(m.get("win_team"), 12),
+                "mode": _int(m.get("game_mode"))} if m else None,    # o Dota só manda game_mode se o provider "map" trouxer; senão None (modo desconhecido)
         "player": {"steamid": _str(str(pl["steamid"]), 24) if pl.get("steamid") not in (None, "") else None,
                    "team": _str(pl.get("team_name"), 12), "k": _num(pl.get("kills")), "d": _num(pl.get("deaths")),
                    "a": _num(pl.get("assists")), "lh": _num(pl.get("last_hits")), "dn": _num(pl.get("denies")),
@@ -164,7 +165,7 @@ class GSI:
                 detail.append({"item": nm, "item_id": (info or {}).get("id"), "slot": i})
             live = {"clock_s": m.get("clock"), "daytime": m.get("day"), "gold": pl.get("gold"), "gpm": pl.get("gpm"),
                     "xpm": pl.get("xpm"), "k": pl.get("k"), "d": pl.get("d"), "a": pl.get("a"), "last_hits": pl.get("lh"),
-                    "denies": pl.get("dn"), "level": h.get("level") if h else None, "items": names,
+                    "denies": pl.get("dn"), "level": h.get("level") if h else None, "items": names, "game_mode": m.get("mode"),
                     "items_detail": detail, "next_item": None, "timers": None}
         result = None
         if phase == "postgame" and mine:
