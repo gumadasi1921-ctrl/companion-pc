@@ -24,7 +24,7 @@ FILE_RX = re.compile(r"^v-(\d{10,16})\.json$")
 
 KEYS = ("pchome", "pcauto", "theme", "variant", "mode", "accent", "crt", "home", "homepg", "tab", "views", "nav", "layouts", "mascot",
         "alerts", "snd", "vib", "wake", "dock", "idleMode", "land", "sens", "scrFast", "micFab", "micfab", "lumepos",
-        "dotaOpen", "deckAuto", "pcnotif", "wmode", "tkmode", "liqLight", "wclocks", "cdown", "calOnly", "pgbar", "pgnames", "pgidle", "appSw")
+        "dotaOpen", "deckAuto", "pcnotif", "wmode", "tkmode", "liqLight", "wclocks", "cdown", "calOnly", "pgbar", "pgnames", "pgidle", "appSw", "appear", "stack", "wallp")
 
 
 class BackupError(ValueError):
