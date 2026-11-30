@@ -13,3 +13,5 @@ A segunda versão (vidro, lente, cápsula flutuante) segue só o conceito visual
 ## PhoneBox (ideia e protocolo do hook do Claude Code)
 
 https://github.com/ersinkoc/phonebox, MIT, © 2026 Ersin KOÇ. Conferimos o formato do hook `PermissionRequest`, a instalação em `~/.claude/settings.json`, o formato de `~/.claude/projects/*/*.jsonl` e o endereço de consulta de uso. O código daqui é próprio, em Python; nada de código, nome, logo ou ícone foi copiado.
+
+Também só o conceito (faixas de valor, escopos global/página/widget, papel de parede com escurecer e desfocar, pilha que gira sozinha): código próprio, nada copiado.
