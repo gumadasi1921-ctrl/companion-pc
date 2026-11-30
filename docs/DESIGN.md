@@ -108,3 +108,16 @@ Pior ponto = entre a base, cada mancha, pares e trio de manchas do `#liq-bg` (co
 | `--success` | 1,62 | 5,06 | 3,24 | 7,28 |
 | `--warning` | 1,79 | 5,94 | 3,58 | 8,54 |
 Nas 5 cores o pior caso depois ficou em 4,55 (claro/roxo, `--danger-text` sobre fundo sem vidro). Varredura do DOM (texto de Início, Tarefas, Trabalho, Ajustes, Dota, Calendário, Rádio, Jogos; claro/escuro; 5 cores; 844x390, 390x844, 1024x768): 0 textos abaixo de 4,5:1 (3:1 para texto grande), exceto os rótulos inativos da barra em pé, que ficam invisíveis de propósito (opacidade 0). Não texto: ícone inativo da barra 4,2–4,3 (era 3,2–3,5), bordas de segmentos/cartões de tema 3,8–4,2 (era 1,0–1,5). Limite do método: o conteúdo dinâmico (dados reais dos widgets) não existe no servidor estático; as cores de texto dele vêm dos mesmos tokens.
+
+## Claude Code no celular (permissões, sessões, cota)
+
+Ideia e protocolo conferidos no PhoneBox (https://github.com/ersinkoc/phonebox, MIT, © 2026 Ersin KOÇ): hook `PermissionRequest` do Claude Code (resposta `hookSpecificOutput.decision.behavior` allow/deny; resposta vazia = o terminal pergunta), hooks curtos que retiram o cartão, leitura de `~/.claude/projects/*/*.jsonl` e consulta de uso com o login do Claude Code. A implementação aqui é própria, em Python (`claude_perm.py`, `claude_hook.py`, `claude_sessions.py`, `claude_quota.py`); nenhum código, nome, logo ou ícone do PhoneBox foi copiado.
+
+Decisões:
+- Tudo desligado por padrão (`config.json` "claude", só pelo painel). Widgets `claude` (sessões + pendentes) e `quota` (anel P/L, barras A/G) em P/A/L/G; cartão de permissão fixo (`#cl-card`) para deitado e em pé.
+- O hook chama `127.0.0.1:8772` (porta própria só em loopback, `COMPANION_CLAUDE_PORT` em teste), não a 8770: o servidor do app (websockets) não lê corpo de POST. Sem Origin, sem X-Forwarded-For, só POST. A espera roda no loop asyncio (vários pedidos ao mesmo tempo, nada trava).
+- Comando do hook: só `curl.exe` + `--max-time` + `|| exit 0` (nunca o `timeout` do Unix). Permissão: `--max-time timeout_s+5` e `timeout` do settings.json `timeout_s+15` (maior que a espera, para o Claude Code não cortar antes); hooks curtos 3 s / 10 s. Mudou o prazo em Ajustes = reinstalar o hook (o painel avisa).
+- `settings.json`: só entradas do Companion são mexidas (identificadas por `127.0.0.1` + `/hook/claude/`); cópia `settings.json.companion.bak` do arquivo de antes da primeira instalação; JSON inválido ou formato estranho = nada é gravado. Os hooks do graphify em `.claude/settings.json` do repositório nunca são tocados.
+- Sessões: só projeto (pasta do cwd), modelo, início, última atividade e tokens; o texto da conversa nunca é guardado, mostrado nem logado.
+- Cota: o login de `~/.claude/.credentials.json` é lido só no PC e só para a consulta (nunca vai ao celular, ao log ou ao disco; não é renovado); só consulta com widget de cota na tela (vale 3 min) e no máximo a cada 5 min; falhou = último valor "desatualizado"; "acaba em X" só com 2+ medições reais da mesma janela (≥ 10 min entre elas, em alta, antes do reset). Resposta fora do esperado = "sem dado".
+- Comando/arquivo do cartão vai só ao celular pareado; o log registra apenas "permitida/negada".

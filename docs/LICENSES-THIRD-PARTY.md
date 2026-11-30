@@ -9,3 +9,7 @@ O repositório não publica LICENSE, então **nenhum arquivo, CSS, JS ou SVG del
 Fontes e ícones: ver `windows/server/web/fonts/LICENSE.txt` e `windows/server/web/icons/LICENSE.txt`.
 
 A segunda versão (vidro, lente, cápsula flutuante) segue só o conceito visual de materiais de vidro translúcido com brilho especular; nenhum código, imagem, nome ou marca de terceiros.
+
+## PhoneBox (ideia e protocolo do hook do Claude Code)
+
+https://github.com/ersinkoc/phonebox, MIT, © 2026 Ersin KOÇ. Conferimos o formato do hook `PermissionRequest`, a instalação em `~/.claude/settings.json`, o formato de `~/.claude/projects/*/*.jsonl` e o endereço de consulta de uso. O código daqui é próprio, em Python; nada de código, nome, logo ou ícone foi copiado.
