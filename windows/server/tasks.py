@@ -37,8 +37,11 @@ def _valid(data):
 
 
 class TaskList:
-    def __init__(self, base: Path):
+    def __init__(self, base: Path, clock=time.time):
         self.path = Path(base) / "tasks.json"
+        self.clock = clock
+        self.daily = False       # "zera todo dia": as tarefas feitas voltam a pendentes na virada do dia (nada é apagado)
+        self.last_reset = ""     # dia (AAAA-MM-DD, hora local do PC) da última virada
         self.items = self._load()
 
     # -------------------------------------------------------------- disco
@@ -49,6 +52,9 @@ class TaskList:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if not _valid(data):
                 raise ValueError("estrutura inesperada")
+            self.daily = data.get("daily") is True
+            lr = data.get("last_reset")
+            self.last_reset = lr if isinstance(lr, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", lr) else ""
             return [{"id": i["id"], "text": i["text"], "done": i["done"], "done_at": i.get("done_at")}
                     for i in data["items"]]
         except (OSError, ValueError) as e:
@@ -62,7 +68,7 @@ class TaskList:
 
     def _save(self):
         tmp = self.path.with_name(self.path.name + ".tmp")
-        tmp.write_text(json.dumps({"v": 1, "items": self.items}, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.write_text(json.dumps({"v": 1, "items": self.items, "daily": self.daily, "last_reset": self.last_reset}, ensure_ascii=False, indent=1), encoding="utf-8")
         tmp.replace(self.path)
 
     def _find(self, tid):
@@ -72,10 +78,32 @@ class TaskList:
         raise ValueError("Essa tarefa não existe mais (talvez tenha sido removida em outro lugar).")
 
     # -------------------------------------------------------------- operações
+    def _today(self):
+        return time.strftime("%Y-%m-%d", time.localtime(self.clock()))
+
+    def _maybe_reset(self):
+        """Na virada do dia, com "zera todo dia" ligado, as feitas voltam a pendentes (o texto e a ordem ficam)."""
+        if not self.daily or self.last_reset == self._today():
+            return
+        self.last_reset = self._today()
+        for i in self.items:
+            i["done"], i["done_at"] = False, None
+        self._save()
+
+    def set_daily(self, on):
+        if not isinstance(on, bool):
+            raise ValueError("valor inválido")
+        self.daily = on
+        if on:
+            self.last_reset = self._today()   # ligar não zera nada agora: vale a partir da próxima virada
+        self._save()
+        return self.get()
+
     def get(self):
+        self._maybe_reset()
         pend = [i for i in self.items if not i["done"]]
         done = [i for i in self.items if i["done"]]
-        return {"items": [dict(i) for i in pend + done], "total": len(self.items), "done": len(done)}
+        return {"items": [dict(i) for i in pend + done], "total": len(self.items), "done": len(done), "daily": self.daily}
 
     def add(self, text):
         t = _clean(text)
@@ -122,6 +150,7 @@ class TaskList:
         return self.get()
 
     def toggle(self, tid):
+        self._maybe_reset()
         it = self.items[self._find(tid)]
         it["done"] = not it["done"]
         it["done_at"] = time.time() if it["done"] else None
