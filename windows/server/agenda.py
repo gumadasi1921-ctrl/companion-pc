@@ -24,7 +24,7 @@ from dateutil.rrule import rruleset, rrulestr
 
 log = logging.getLogger("companion.agenda")
 
-REFRESH_S = 300
+REFRESH_S = 600   # a cada 10 min (só com aparelho)
 RETRY_S = 60
 MANUAL_MIN_S = 60
 HORIZON_DAYS = 14
@@ -32,7 +32,9 @@ MAX_BYTES = 5_000_000
 MAX_EVENTS = 5000
 MAX_CAL = 800
 NOTIFY_OPTIONS = (1, 5, 10, 15)
-DEFAULT_NOTIFY = 5
+DEFAULT_NOTIFY = 10
+MAX_SOURCES = 5
+SRC_NAME_MAX = 20
 HOSTS = ("meet.google.com", "zoom.us", "teams.microsoft.com")
 URL_RX = re.compile(r"^https://[^\s\x00-\x1f\x7f]{8,1500}$")
 BAD_FREQ = ("SECONDLY", "MINUTELY", "HOURLY")
@@ -51,9 +53,51 @@ class FeedError(Exception):
 
 
 def valid_url(v):
+    if isinstance(v, str) and v.strip().lower().startswith("webcal://"):   # iCloud/Outlook: webcal:// é https:// com outro nome
+        v = "https://" + v.strip()[9:]
     if not isinstance(v, str) or not URL_RX.match(v.strip()):
         raise ValueError("Endereço do calendário inválido (precisa começar com https://)")
     return v.strip()
+
+
+def sources_of(cfg):
+    """Fontes de calendário da config -> [{id,name,url,on}] (até MAX_SOURCES). Config antiga {url} vira 1 fonte (id s0)."""
+    if not isinstance(cfg, dict):
+        return []
+    raw = cfg.get("sources")
+    if not isinstance(raw, list):
+        raw = [{"id": "s0", "name": "", "url": cfg["url"], "on": True}] if cfg.get("url") else []
+    out, seen = [], set()
+    for r in raw:
+        if not isinstance(r, dict) or not isinstance(r.get("url"), str) or not r["url"]:
+            continue
+        i = str(r.get("id") or "")[:12]
+        if not i or i in seen:
+            i = hashlib.sha1((r["url"] + str(len(out))).encode()).hexdigest()[:6]
+        seen.add(i)
+        out.append({"id": i, "name": str(r.get("name") or "")[:SRC_NAME_MAX], "url": r["url"], "on": r.get("on", True) is not False})
+    return out[:MAX_SOURCES]
+
+
+def clean_sources(raw, cur_cfg):
+    """Painel -> lista salva. Cada item {id?, name, url?, on}: url em branco = mantém a da fonte de mesmo id. Valida tudo."""
+    if not isinstance(raw, list) or len(raw) > MAX_SOURCES:
+        raise ValueError(f"Agenda: até {MAX_SOURCES} calendários")
+    old = {s["id"]: s for s in sources_of(cur_cfg)}
+    out, used = [], set()
+    for r in raw:
+        if not isinstance(r, dict) or set(r) - {"id", "name", "url", "on"} or not isinstance(r.get("on"), bool):
+            raise ValueError("Agenda: formato inválido")
+        i = r.get("id") if isinstance(r.get("id"), str) and r.get("id") in old else None
+        url = valid_url(r["url"]) if isinstance(r.get("url"), str) and r["url"].strip() else (old[i]["url"] if i else "")
+        if not url:
+            raise ValueError("Cole o endereço secreto do calendário")
+        if not i or i in used:
+            i = hashlib.sha1(os.urandom(8)).hexdigest()[:6]
+        used.add(i)
+        name = r.get("name") if isinstance(r.get("name"), str) else ""
+        out.append({"id": i, "name": " ".join(name.split())[:SRC_NAME_MAX], "url": url, "on": r["on"]})
+    return out
 
 
 def valid_notify(v):
@@ -346,7 +390,7 @@ def expand(events, now, horizon_days=HORIZON_DAYS, lo_ts=None, hi_ts=None):
     for e, s, en in sorted(out, key=lambda t: t[1]):
         ts = int(s.timestamp())
         res.append({"id": hashlib.sha1(f"{e['uid']}|{ts}".encode()).hexdigest()[:10], "title": e["title"], "start": ts,
-                    "end": int(en.timestamp()), "link": e.get("link"), "elink": e.get("elink")})
+                    "end": int(en.timestamp()), "link": e.get("link"), "elink": e.get("elink"), "src": e.get("src", "")})
     return res, skipped
 
 
@@ -360,7 +404,7 @@ def expand_allday(events, d_lo, d_hi):
         n = e.get("days", 1)
         if s <= d_hi and s + timedelta(days=n - 1) >= d_lo:
             out.append({"id": hashlib.sha1(f"{e['uid']}|{s.isoformat()}".encode()).hexdigest()[:10], "title": e["title"], "day": s.isoformat(),
-                        "days": n, "link": e.get("link"), "elink": e.get("elink")})
+                        "days": n, "link": e.get("link"), "elink": e.get("elink"), "src": e.get("src", "")})
 
     for e in ev:
         if e.get("cancelled"):
@@ -401,6 +445,17 @@ def default_fetch(url):
     return data.decode("utf-8", errors="replace")
 
 
+def _dedupe(items):
+    """Mesmo compromisso em dois calendários (título + horário iguais) aparece uma vez."""
+    seen, out = set(), []
+    for i in items:
+        k = (i["title"].casefold(), i["start"], i["end"], bool(i.get("allday")))
+        if k not in seen:
+            seen.add(k)
+            out.append(i)
+    return out
+
+
 class Agenda:
     def __init__(self, base, get_cfg, fetch=default_fetch, clock=time.time, local_tz=None):
         self.path = Path(base) / "agenda.json"
@@ -412,6 +467,8 @@ class Agenda:
         self.reread_at = 0     # depois de abrir o Google Agenda no PC: hora da releitura automática
         self.notified = set()
         self.cur_url = None
+        self.src_cache = {}    # id da fonte -> (eventos, nome, ignorados) da última leitura boa (só memória)
+        self.src_err = {}      # id da fonte -> tipo do erro (nunca texto da URL)
         self._load()
 
     # -- disco ------------------------------------------------------------
@@ -420,7 +477,7 @@ class Agenda:
             d = json.loads(self.path.read_text(encoding="utf-8"))
             if d.get("v") != 1:
                 raise ValueError("estrutura")
-            self.items = [{"id": str(i["id"]), "title": str(i["title"])[:120], "start": int(i["start"]), "end": int(i["end"]), "link": safe_link(i.get("link"))}
+            self.items = [{"id": str(i["id"]), "title": str(i["title"])[:120], "start": int(i["start"]), "end": int(i["end"]), "link": safe_link(i.get("link")), "src": str(i.get("src", ""))[:SRC_NAME_MAX]}
                           for i in d["items"]][:MAX_EVENTS]
             self.at, self.name, self.skipped = float(d.get("at", 0)), str(d.get("name", ""))[:60], int(d.get("skipped", 0))
             self.cal = self._cal_load(d.get("cal"))
@@ -436,7 +493,7 @@ class Agenda:
         for i in raw if isinstance(raw, list) else []:
             try:
                 r = {"id": str(i["id"]), "title": str(i["title"])[:120], "day": date.fromisoformat(str(i["day"])).isoformat(), "start": int(i["start"]),
-                     "end": int(i["end"]), "allday": bool(i.get("allday")), "link": safe_link(i.get("link")), "elink": _ok_elink(i.get("elink"))}
+                     "end": int(i["end"]), "allday": bool(i.get("allday")), "link": safe_link(i.get("link")), "elink": _ok_elink(i.get("elink")), "src": str(i.get("src", ""))[:SRC_NAME_MAX]}
                 if r["allday"]:
                     r["days"] = max(1, min(366, int(i.get("days", 1))))
                 out.append(r)
@@ -459,14 +516,14 @@ class Agenda:
             d = self._local(t["start"]).date()
             if first <= d <= end:
                 out.append({"id": t["id"], "title": t["title"], "day": d.isoformat(), "start": t["start"], "end": t["end"], "allday": False,
-                            "link": t["link"], "elink": t.get("elink")})
+                            "link": t["link"], "elink": t.get("elink"), "src": t.get("src", "")})
         days, sk2 = expand_allday(events, first, end)
         for a in days:
             s = date.fromisoformat(a["day"])
             out.append({"id": a["id"], "title": a["title"], "day": a["day"], "start": self._mid(s), "end": self._mid(s + timedelta(days=a["days"])),
-                        "allday": True, "days": a["days"], "link": a["link"], "elink": a.get("elink")})
+                        "allday": True, "days": a["days"], "link": a["link"], "elink": a.get("elink"), "src": a.get("src", "")})
         out.sort(key=lambda x: (x["day"], not x["allday"], x["start"], x["title"]))
-        return out[:MAX_CAL], sk + sk2
+        return _dedupe(out)[:MAX_CAL], sk + sk2
 
     def _cal_build(self, events, now):
         """Janela do widget Calendário: do dia 1 do mês até o maior entre o fim do mês e hoje+8 (fuso do PC). Eventos de hoje que já
@@ -490,21 +547,25 @@ class Agenda:
         c = self.get_cfg()
         return c if isinstance(c, dict) else {}
 
+    def sources(self):
+        return [x for x in sources_of(self.cfg()) if x["on"]]
+
     def _sync(self):
-        """URL trocada no painel: esquece a leitura do endereço antigo e busca de novo na hora."""
-        url = self.cfg().get("url") or ""
+        """Fontes trocadas no painel: esquece a leitura antiga e busca de novo na hora."""
+        sig = tuple((x["id"], x["url"]) for x in self.sources())
         if self.cur_url is None:
-            self.cur_url = url
-        elif url != self.cur_url:
-            self.cur_url = url
+            self.cur_url = sig
+        elif sig != self.cur_url:
+            self.cur_url = sig
             self.items, self.at, self.try_at, self.error, self.name, self.skipped = [], 0, 0, None, "", 0
             self.cal, self.cal_day = [], None
             self.events, self.mcache, self.reread_at = None, {}, 0
             self.notified = set()
+            self.src_cache, self.src_err = {}, {}
 
     def enabled(self):
         c = self.cfg()
-        return bool(c.get("on") and c.get("url"))
+        return bool(c.get("on") and self.sources())
 
     def notify_min(self):
         v = self.cfg().get("notify_min", DEFAULT_NOTIFY)
@@ -514,15 +575,18 @@ class Agenda:
         self._sync()
         c = self.cfg()
         state = "off" if not self.enabled() else self.error or ("ok" if self.at else "waiting")
-        return {"on": bool(c.get("on")), "has_url": bool(c.get("url")), "notify_min": self.notify_min(), "state": state,
-                "at": self.at or None, "name": self.name, "skipped": self.skipped}
+        srcs = [{"id": x["id"], "name": x["name"], "has_url": True, "on": x["on"],
+                 "state": self.src_err.get(x["id"]) or ("ok" if x["id"] in self.src_cache else ("off" if not x["on"] else "waiting"))}
+                for x in sources_of(c)]
+        return {"on": bool(c.get("on")), "has_url": bool(srcs), "notify_min": self.notify_min(), "state": state,
+                "at": self.at or None, "name": self.name, "skipped": self.skipped, "sources": srcs}
 
     def state(self):
         """O que o celular recebe: a próxima reunião (ou a em andamento) e as seguintes. Sem dado = next None."""
         now = self.clock()
         st = self.status()
         live = [i for i in self.items if i["end"] > now or i["start"] >= now] if self.enabled() else []
-        out = [{"id": i["id"], "title": i["title"], "start": i["start"], "end": i["end"], "join": bool(i["link"]), "now": i["start"] <= now}
+        out = [{"id": i["id"], "title": i["title"], "start": i["start"], "end": i["end"], "join": bool(i["link"]), "now": i["start"] <= now, "src": i.get("src", "")}
                for i in live[:8]]
         return {"on": st["on"], "state": st["state"], "at": st["at"], "now": now, "next": out[0] if out else None, "upcoming": out,
                 "notify_min": st["notify_min"], "cal": self.cal_state(now)}
@@ -533,7 +597,7 @@ class Agenda:
         items = []
         if self.enabled():
             for i in self.cal:
-                r = {"id": i["id"], "title": i["title"], "day": i["day"], "start": i["start"], "end": i["end"], "allday": i["allday"], "join": bool(i["link"])}
+                r = {"id": i["id"], "title": i["title"], "day": i["day"], "start": i["start"], "end": i["end"], "allday": i["allday"], "join": bool(i["link"]), "src": i.get("src", "")}
                 if i["allday"]:
                     r["days"] = i["days"]
                 items.append(r)
@@ -578,7 +642,7 @@ class Agenda:
             self.mcache[(y, m)] = recs
         days = set()
         for i in recs:
-            r = {"id": i["id"], "title": i["title"], "day": i["day"], "start": i["start"], "end": i["end"], "allday": i["allday"], "join": bool(i["link"])}
+            r = {"id": i["id"], "title": i["title"], "day": i["day"], "start": i["start"], "end": i["end"], "allday": i["allday"], "join": bool(i["link"]), "src": i.get("src", "")}
             if i["allday"]:
                 r["days"] = i["days"]
             out["items"].append(r)
@@ -635,39 +699,64 @@ class Agenda:
             return self.clock() - self.try_at >= MANUAL_MIN_S
         # virou o dia (ou o mês): o `cal` precisa dos dias novos, então relê sem esperar os 5 min (respeitando o intervalo de nova tentativa)
         stale = self.cal_day is not None and self.cal_day != self._local(self.clock()).date()
-        return self.clock() - self.try_at >= (RETRY_S if (self.error == "net_error" or stale) else REFRESH_S)
+        return self.clock() - self.try_at >= (RETRY_S if (self.error == "net_error" or "net_error" in self.src_err.values() or stale) else REFRESH_S)
 
-    def _read(self, url):
-        text = self.fetch(url)
-        events, name, skipped = parse_ics(text, self.local_tz, allday=True)
+    def _build(self, per):
+        """per = [(fonte, eventos, nome, ignorados)] -> junta tudo (uid com o id da fonte: UIDs iguais de calendários diferentes não se misturam)."""
+        events, names, skipped = [], [], 0
+        for src, evs, name, sk in per:
+            label = (src["name"] or name or "")[:SRC_NAME_MAX] if len(per) > 1 else ""
+            for e in evs:
+                events.append({**e, "uid": f"{src['id']}|{e.get('uid', '')}", "src": label})
+            names.append(name)
+            skipped += sk
         items, sk2 = expand(events, self.clock())
         cal, sk3, day = self._cal_build(events, self.clock())
-        return items, name, skipped + sk2 + sk3, cal, day, events
+        return _dedupe(items), (names[0] if len(names) == 1 else ""), skipped + sk2 + sk3, cal, day, events
+
+    def _read_one(self, url):
+        return parse_ics(self.fetch(url), self.local_tz, allday=True)
 
     def refresh(self):
         if not self.enabled():
             return
         self.try_at = self.clock()
         self.reread_at = 0
-        try:
-            self.items, self.name, self.skipped, self.cal, self.cal_day, self.events = self._read(self.cfg()["url"])
+        srcs = self.sources()
+        for x in srcs:   # uma fonte com erro não derruba as outras: net_error mantém a última leitura boa dela; outro erro a tira
+            try:
+                self.src_cache[x["id"]] = self._read_one(x["url"])
+                self.src_err.pop(x["id"], None)
+            except FeedError as e:
+                self.src_err[x["id"]] = e.kind
+                if e.kind != "net_error":
+                    self.src_cache.pop(x["id"], None)
+            except Exception:  # noqa: BLE001
+                self.src_err[x["id"]] = "bad_feed"
+                self.src_cache.pop(x["id"], None)
+        ids = {x["id"] for x in srcs}
+        self.src_cache = {k: v for k, v in self.src_cache.items() if k in ids}
+        self.src_err = {k: v for k, v in self.src_err.items() if k in ids}
+        per = [(x, *self.src_cache[x["id"]]) for x in srcs if x["id"] in self.src_cache]
+        if per:
+            self.items, self.name, self.skipped, self.cal, self.cal_day, self.events = self._build(per)
             self.mcache = {}
-            self.at, self.error = self.clock(), None
+            self.at = self.clock()
             self._save()
-        except FeedError as e:
-            self.error = e.kind   # mantém a última leitura (net_error) ou mostra o erro (bad_url/bad_feed)
-        except Exception:  # noqa: BLE001
-            self.error = "bad_feed"
-        log.info("agenda: %s", self.error or "atualizada")
+        errs = [self.src_err[x["id"]] for x in srcs if x["id"] in self.src_err]
+        # erro geral só quando TODAS as fontes falharam; com falha parcial o estado fica ok e o erro aparece por fonte
+        self.error = errs[0] if errs and len(errs) == len(srcs) else None
+        log.info("agenda: %s (%d fonte(s), %d com erro)", self.error or "atualizada", len(srcs), len(errs))
 
     def refresh_manual(self):
         if self.enabled() and self.clock() - self.try_at >= MANUAL_MIN_S:
             self.refresh()
 
     def test(self, url):
-        """Botão Testar do painel: lê a URL digitada (ou a salva) e diz só quantas reuniões vêm pela frente."""
-        items, name, skipped = self._read(url)[:3]
-        return {"count": len(items), "name": name, "skipped": skipped}
+        """Botão Testar do painel: lê o endereço (digitado ou salvo) e diz só quantas reuniões vêm pela frente."""
+        events, name, skipped = self._read_one(url)
+        items, sk2 = expand(events, self.clock())
+        return {"count": len(items), "name": name, "skipped": skipped + sk2}
 
     # -- aviso "X min antes" ----------------------------------------------
     def soon(self):

@@ -230,7 +230,7 @@ class AgendaTests(unittest.TestCase):
         a = self.mk()
         a.refresh()
         self.fail = "net_error"
-        self.clk.t += 301
+        self.clk.t += 601
         self.assertTrue(a.due(True))
         a.refresh()
         self.assertEqual((a.state()["state"], a.state()["next"]["title"]), ("net_error", "Reunião secreta"))
@@ -245,12 +245,12 @@ class AgendaTests(unittest.TestCase):
         a.refresh()
         self.assertEqual(a.state()["state"], "bad_url")
 
-    def test_so_busca_com_aparelho_e_a_cada_5_min(self):
+    def test_so_busca_com_aparelho_e_a_cada_10_min(self):
         a = self.mk()
         self.assertFalse(a.due(False))
         self.assertTrue(a.due(True))
         a.refresh()
-        self.clk.t += 299
+        self.clk.t += 599
         self.assertFalse(a.due(True))
         self.clk.t += 2
         self.assertTrue(a.due(True))
@@ -565,6 +565,155 @@ class MonthTests(unittest.TestCase):
         self.assertFalse(a.due(True))
         self.clk.t += 31
         self.assertTrue(a.due(True))
+
+
+class MultiSourceTests(unittest.TestCase):
+    """Vários links ICS (Google/Outlook/iCloud): mescla, dedupe, erro por fonte, migração da config antiga, URL fora do log."""
+    U1, U2 = "https://calendar.google.com/s/AAA/basic.ics", "https://outlook.office365.com/owa/calendar/BBB/reachcalendar.ics"
+
+    def setUp(self):
+        self._d = tempfile.TemporaryDirectory()
+        self.clk = Clock(NOW)
+        self.feeds = {
+            self.U1: ics(ev("UID:1", "SUMMARY:Daily", "DTSTART;TZID=America/Sao_Paulo:20261125T100000", "DTEND;TZID=America/Sao_Paulo:20261125T103000",
+                            "RRULE:FREQ=DAILY;COUNT=5", "EXDATE;TZID=America/Sao_Paulo:20261126T100000"),
+                         ev("UID:2", "SUMMARY:Feriado", "DTSTART;VALUE=DATE:20261125", "DTEND;VALUE=DATE:20261126"),
+                         ev("UID:dup", "SUMMARY:Mesmo", "DTSTART;TZID=America/Sao_Paulo:20261125T140000", "DTEND;TZID=America/Sao_Paulo:20261125T150000"),
+                         name="Google"),
+            self.U2: ics(ev("UID:dup", "SUMMARY:Mesmo", "DTSTART;TZID=America/Sao_Paulo:20261125T140000", "DTEND;TZID=America/Sao_Paulo:20261125T150000"),
+                         ev("UID:1", "SUMMARY:Outro com UID igual", "DTSTART;TZID=America/Sao_Paulo:20261125T160000", "DTEND;TZID=America/Sao_Paulo:20261125T170000"),
+                         name="Outlook")}
+        self.bad = {}
+        self.cfg = {"on": True, "notify_min": 10, "sources": [{"id": "g", "name": "", "url": self.U1, "on": True}, {"id": "o", "name": "Trabalho", "url": self.U2, "on": True}]}
+
+    def tearDown(self):
+        self._d.cleanup()
+
+    def fetch(self, url):
+        if self.bad.get(url):
+            raise agenda.FeedError(self.bad[url])
+        return self.feeds[url]
+
+    def mk(self):
+        return agenda.Agenda(Path(self._d.name), lambda: self.cfg, fetch=self.fetch, clock=self.clk, local_tz=SP)
+
+    def test_mescla_dedupe_e_uid_igual_em_calendarios_diferentes(self):
+        a = self.mk()
+        a.refresh()
+        titles = [i["title"] for i in a.items]
+        self.assertEqual(titles.count("Mesmo"), 1)
+        self.assertIn("Outro com UID igual", titles)
+        self.assertEqual(titles.count("Daily"), 4)   # 25, 27, 28, 29 (26 é EXDATE)
+        src = {i["title"]: i["src"] for i in a.state()["upcoming"]}
+        self.assertEqual(src["Outro com UID igual"], "Trabalho")
+        self.assertEqual(src["Daily"], "Google")
+
+    def test_dia_inteiro_so_no_cal_com_fonte(self):
+        a = self.mk()
+        a.refresh()
+        ad = [i for i in a.cal_state(NOW)["items"] if i["allday"]]
+        self.assertEqual([(i["title"], i["day"]) for i in ad], [("Feriado", "2026-11-25")])
+        self.assertNotIn("Feriado", [i["title"] for i in a.items])
+
+    def test_fonte_com_erro_nao_derruba_as_outras(self):
+        a = self.mk()
+        self.bad[self.U2] = "bad_url"
+        a.refresh()
+        st = a.status()
+        self.assertEqual(st["state"], "ok")
+        self.assertEqual({s["id"]: s["state"] for s in st["sources"]}, {"g": "ok", "o": "bad_url"})
+        self.assertNotIn("Outro com UID igual", [i["title"] for i in a.items])
+
+    def test_net_error_mantem_a_ultima_leitura_da_fonte(self):
+        a = self.mk()
+        a.refresh()
+        self.bad[self.U2] = "net_error"
+        self.clk.t += 700
+        a.refresh()
+        self.assertIn("Outro com UID igual", [i["title"] for i in a.items])
+        self.assertEqual(a.status()["sources"][1]["state"], "net_error")
+        self.clk.t += 61
+        self.assertTrue(a.due(True))   # tenta de novo em 1 min
+
+    def test_todas_falham_estado_de_erro(self):
+        a = self.mk()
+        self.bad = {self.U1: "bad_url", self.U2: "bad_url"}
+        a.refresh()
+        self.assertEqual(a.status()["state"], "bad_url")
+
+    def test_fonte_desligada_nao_e_lida(self):
+        self.cfg["sources"][1]["on"] = False
+        a = self.mk()
+        a.refresh()
+        self.assertNotIn("Outro com UID igual", [i["title"] for i in a.items])
+        self.assertEqual(a.status()["sources"][1]["state"], "off")
+
+    def test_config_antiga_com_url_vira_uma_fonte(self):
+        self.cfg = {"url": self.U1, "on": True, "notify_min": 5}
+        a = self.mk()
+        a.refresh()
+        self.assertEqual([s["id"] for s in a.status()["sources"]], ["s0"])
+        self.assertTrue(a.items)
+
+    def test_status_e_estado_nunca_trazem_a_url(self):
+        a = self.mk()
+        a.refresh()
+        blob = json.dumps([a.status(), a.state(), a.month(2026, 11)])
+        for u in (self.U1, self.U2, "AAA", "BBB", "reachcalendar"):
+            self.assertNotIn(u, blob)
+
+    def test_url_nao_vai_ao_log(self):
+        a = self.mk()
+        self.bad[self.U2] = "net_error"
+        with self.assertLogs("companion.agenda", level="INFO") as cm:
+            a.refresh()
+        text = " ".join(cm.output)
+        for u in (self.U1, self.U2, "AAA", "BBB", "Trabalho", "Daily"):
+            self.assertNotIn(u, text)
+
+    def test_clean_sources_valida_e_mantem_url_em_branco(self):
+        out = agenda.clean_sources([{"id": "g", "name": " Pessoal  ", "url": "", "on": True},
+                                    {"name": "iCloud", "url": "webcal://p01-caldav.icloud.com/published/2/XYZ", "on": True}], self.cfg)
+        self.assertEqual(out[0]["url"], self.U1)
+        self.assertEqual(out[0]["name"], "Pessoal")
+        self.assertTrue(out[1]["url"].startswith("https://p01-caldav"))
+        self.assertNotEqual(out[1]["id"], "g")
+        for bad in ([{"name": "x", "url": "http://x.example/a.ics", "on": True}], [{"name": "x", "url": "", "on": True}],
+                    [{"name": "x", "url": self.U1, "on": "sim"}], [{"name": "x", "url": self.U1, "on": True}] * 6, "x"):
+            with self.assertRaises(ValueError):
+                agenda.clean_sources(bad, self.cfg)
+
+    def test_trocar_fontes_zera_a_leitura(self):
+        a = self.mk()
+        a.status()
+        a.refresh()
+        self.cfg["sources"] = self.cfg["sources"][:1]
+        a.status()
+        self.assertEqual(a.items, [])
+
+    def test_aviso_so_para_o_que_ainda_nao_comecou(self):
+        a = self.mk()
+        a.refresh()
+        self.clk.t = ep(datetime(2026, 11, 25, 13, 52, tzinfo=SP))
+        self.assertEqual([e["title"] for e in a.soon()], ["Mesmo"])
+        self.assertEqual(a.soon(), [])
+
+
+class ServerWiringTests(unittest.TestCase):
+    """Fiação do servidor (análise de texto, sem importar o servidor): aviso segurado no foco e URL fora do log/estado."""
+    SRC = (Path(__file__).resolve().parent.parent / "windows" / "server" / "companion_server.py").read_text(encoding="utf-8")
+
+    def test_aviso_nao_sai_durante_o_foco(self):
+        self.assertIn("AGENDA.enabled() and not FOCUS.active", self.SRC)
+
+    def test_config_get_so_devolve_status_da_agenda(self):
+        self.assertIn('out["agenda"] = AGENDA.status()', self.SRC)
+
+    def test_nenhum_log_da_agenda_cita_url_ou_titulo(self):
+        mod = (Path(__file__).resolve().parent.parent / "windows" / "server" / "agenda.py").read_text(encoding="utf-8")
+        import re
+        for call in re.findall(r"log\.\w+\((.*)\)", mod):
+            self.assertNotRegex(call, r"url|title|name|link")
 
 
 if __name__ == "__main__":
