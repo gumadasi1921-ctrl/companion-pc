@@ -172,6 +172,32 @@ def main():
         od.data["hb"]["1"]["d"]["t0"] -= 1
         check("cópia de outro patch não é mostrada", od.hero_build(1) is None)
 
+    # ---- cache antigo (heróis guardados sem o nome interno k): relê os heróis e a build sai, sem esperar 7 dias
+    with tempfile.TemporaryDirectory() as d:
+        od, net, clock = mk(d)
+        od.want_hero(1)
+        od.refresh()
+        od.refresh()
+        od.refresh()
+        check("base: build montada", od.hero_build(1) is not None)
+        for h in od.data["consts"]["heroes"]["d"].values():
+            h.pop("k", None)               # como o dota-od.json instalado antes desta mudança
+        od.data["hb"].clear()
+        od.data["consts"].pop("abil", None)
+        net.calls.clear()
+        need = od.needs(True)
+        check("heróis sem k: entram no pedido mesmo dentro dos 7 dias", ("consts", "heroes") in need and need.index(("consts", "heroes")) < need.index(("consts", "abil")) < need.index(("hb", "1")), str(need))
+        for _ in range(3):
+            od.refresh()
+        check("relê constantes de heróis uma vez e a build aparece", net.calls.count("/constants/heroes") == 1 and od.hero_build(1) is not None and "k" in next(iter(od.data["consts"]["heroes"]["d"].values())), str(net.calls))
+        net.calls.clear()
+        od.refresh()
+        check("depois disso não relê os heróis de novo", "/constants/heroes" not in net.calls)
+        od2, net2, _ = mk(d)               # sem herói da partida: nada de ler heróis só por causa do k
+        for h in od2.data["consts"]["heroes"]["d"].values():
+            h.pop("k", None)
+        check("sem herói da partida não força releitura", ("consts", "heroes") not in od2.needs(True))
+
     # ---- Explorer fora do ar / lento: sem dado, sem travar o resto
     with tempfile.TemporaryDirectory() as d:
         od, net, clock = mk(d)

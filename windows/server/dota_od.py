@@ -579,8 +579,8 @@ class OpenDota:
             return []
         acc = self._sync_account()
         todo = []
-        if self._stale("consts", "heroes", CONST_TTL_S):
-            todo.append(("consts", "heroes"))
+        if self._stale("consts", "heroes", CONST_TTL_S) or (self.want and not self._heroes_have_key()):
+            todo.append(("consts", "heroes"))      # cópia antiga sem o nome interno (k): a build precisa dela, então relê já (não espera os 7 dias)
         if self._stale("consts", "items", CONST_TTL_S) or not self._items_have_components():
             todo.append(("consts", "items"))
         if self.want:
@@ -670,8 +670,11 @@ class OpenDota:
                     self.error = None
                 except OdError as e:
                     if group == "hb" or (group == "consts" and key in ("patch", "abil")):
-                        if e.kind != "espera" and self.hb_err != e.kind:
-                            log.warning("OpenDota build erro (%s)", e.kind)
+                        if self.hb_err != e.kind:
+                            if e.kind == "espera":
+                                log.info("OpenDota build adiada (constantes incompletas)")
+                            else:
+                                log.warning("OpenDota build erro (%s)", e.kind)
                         self.hb_err = e.kind          # só a build do herói fica sem dado; perfil/partidas seguem
                         self.hb_blocked_until = max(self.hb_blocked_until, self.clock() + 60)
                         continue
