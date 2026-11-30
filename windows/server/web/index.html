@@ -4325,6 +4325,7 @@ function onMsg(m) {
         let last = 0; try { last = +sessionStorage.getItem("pcc.reloadAt") || 0; } catch {}
         if (Date.now() - last > 30000) { try { sessionStorage.setItem("pcc.reloadAt", String(Date.now())); } catch {} location.reload(); return; }
       }
+      if (!own && !m.version) return;   // welcome parcial (aviso de página nova, sem "version") de outro PC: não decide versão, é ignorado
       if (!own && (m.proto || 0) < PCL.MIN_PROTO) {
         RCON.stop(); setDot("", "PC com versão antiga");
         pcFail("old"); return;
