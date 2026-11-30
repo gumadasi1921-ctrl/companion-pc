@@ -3224,7 +3224,7 @@ async def web_watch():
             log.info("app web atualizado - recarregando os aparelhos")
             for ws in list(clients):
                 try:
-                    await ws.send(json.dumps({"t": "welcome", "web": cur}))
+                    await ws.send(json.dumps({"t": "welcome", "web": cur, "proto": multipc.PROTO}))
                 except Exception:  # noqa: BLE001
                     pass
 
