@@ -839,14 +839,18 @@ def clean_config_value(key, v):
         return trello.clean_cfg(v, CFG.get("trello") if isinstance(CFG.get("trello"), dict) else {})
     if key == "monday":   # token em branco = mantém o salvo; nunca volta ao painel nem ao celular
         return monday.clean_cfg(v, CFG.get("monday") if isinstance(CFG.get("monday"), dict) else {})
-    if key == "agenda":   # url em branco = mantém a salva; a URL secreta nunca volta ao painel nem ao celular
-        if not isinstance(v, dict) or set(v) - {"url", "on", "notify_min"} or not isinstance(v.get("on"), bool):
+    if key == "agenda":   # endereços secretos nunca voltam ao painel nem ao celular; url em branco = mantém a da fonte de mesmo id
+        if not isinstance(v, dict) or set(v) - {"sources", "url", "on", "notify_min"} or not isinstance(v.get("on"), bool):
             raise ValueError("Agenda: formato inválido")
         cur = CFG.get("agenda") if isinstance(CFG.get("agenda"), dict) else {}
-        url = agenda.valid_url(v["url"]) if isinstance(v.get("url"), str) and v["url"].strip() else cur.get("url", "")
-        if v["on"] and not url:
-            raise ValueError("Cole o endereço secreto do calendário para ligar a Agenda")
-        return {"url": url, "on": v["on"], "notify_min": agenda.valid_notify(v.get("notify_min", cur.get("notify_min", agenda.DEFAULT_NOTIFY)))}
+        if "sources" in v:
+            srcs = agenda.clean_sources(v["sources"], cur)
+        else:   # formato antigo (1 endereço): vira a fonte s0
+            url = agenda.valid_url(v["url"]) if isinstance(v.get("url"), str) and v["url"].strip() else (agenda.sources_of(cur) or [{"url": ""}])[0]["url"]
+            srcs = [{"id": "s0", "name": "", "url": url, "on": True}] if url else []
+        if v["on"] and not any(x["on"] for x in srcs):
+            raise ValueError("Cole o endereço secreto de um calendário para ligar a Agenda")
+        return {"sources": srcs, "on": v["on"], "notify_min": agenda.valid_notify(v.get("notify_min", cur.get("notify_min", agenda.DEFAULT_NOTIFY)))}
     if key == "repo_dir":   # pasta do repositório git usado pelo "Atualizar" do painel; "" = não definida
         if v == "":
             return ""
@@ -1873,7 +1877,12 @@ AGENDA_ERR = {"bad_url": "O Google recusou o endereço (confira se é o endereç
 
 def agenda_test(p):
     cur = CFG.get("agenda") if isinstance(CFG.get("agenda"), dict) else {}
-    url = agenda.valid_url(p["url"]) if isinstance(p.get("url"), str) and p["url"].strip() else cur.get("url", "")
+    if isinstance(p.get("url"), str) and p["url"].strip():
+        url = agenda.valid_url(p["url"])
+    else:   # sem endereço digitado: testa o salvo da fonte `id` (ou o primeiro)
+        saved = agenda.sources_of(cur)
+        pick = [x for x in saved if x["id"] == p.get("id")] or saved
+        url = pick[0]["url"] if pick else ""
     if not url:
         raise ValueError("Cole o endereço secreto do calendário")
     try:
@@ -1931,13 +1940,14 @@ async def agenda_send(only=None):
 
 
 async def agenda_loop():
-    """A cada 20 s: relê o .ics (5 min, só com aparelho), empurra o estado quando muda e avisa X min antes (só com celular)."""
+    """A cada 20 s: relê os .ics (10 min, só com aparelho), empurra o estado quando muda e avisa X min antes (só com celular)."""
     while True:
         try:
             if AGENDA.due(bool(clients)):
                 await on_io(AGENDA.refresh)
             await agenda_send()
-            if phone_connected() and AGENDA.enabled():
+            # modo foco do Pomodoro: não avisa (nada é marcado como avisado); passou o foco, o que ainda não começou sai na pausa
+            if phone_connected() and AGENDA.enabled() and not FOCUS.active:
                 for ev in await on_io(AGENDA.soon):
                     log.info("aviso de reunião enviado")   # sem título
                     await phones_send({"t": "event", "kind": "agenda.soon", **ev})
