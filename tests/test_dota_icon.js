@@ -2,7 +2,7 @@
 // Rodar: node tests/test_dota_icon.js
 const fs = require("fs"), path = require("path");
 const web = path.join(__dirname, "..", "windows", "server", "web");
-const svg = fs.readFileSync(path.join(web, "icons", "dota.svg"), "utf8"), html = fs.readFileSync(path.join(web, "index.html"), "utf8");
+const svg = fs.readFileSync(path.join(web, "icons", "dota.svg"), "utf8"), html = require("./_web").html();
 let bad = 0;
 const ok = (n, c) => { console.log(c ? "OK   " : "FALHA", n); if (!c) bad++; };
 const d = /<path d="([^"]+)"/.exec(svg)?.[1];

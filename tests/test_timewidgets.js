@@ -1,6 +1,6 @@
 // Funções puras dos widgets de tempo e foco (bloco TF em web/index.html). Rodar: node tests/test_timewidgets.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* TF:begin \*\/([\s\S]*?)\/\* TF:end \*\//);
 if (!m) { console.log("FALHA bloco TF não encontrado"); process.exit(1); }
 const sb = { Array, Object, Set, Math, Number, Date, Intl, String, JSON, Infinity }; vm.createContext(sb);

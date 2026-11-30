@@ -1,7 +1,7 @@
 // Vários PCs atrás do mesmo endereço (bloco PCP em web/index.html): escolha da entrada pelo pc_id, plano B, onde guardar o token pareado.
 // Rodar: node tests/test_pcpick.js   (só ids e endereços de exemplo)
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* PCP:begin \*\/([\s\S]*?)\/\* PCP:end \*\//);
 if (!m) { console.log("FALHA bloco PCP não encontrado"); process.exit(1); }
 const sb = {}; vm.createContext(sb); vm.runInContext(m[1] + "\nthis.f = { needWho: pcpNeedWho, choose: pcpChoose, order: pcpOrder, resolve: pcpResolvePaired, sharers: pcpSharers };", sb);

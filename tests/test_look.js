@@ -1,6 +1,6 @@
 // Aparência (herança global → página → widget), pilha, papel de parede e modelos de página (bloco LOOK em web/index.html). Rodar: node tests/test_look.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const grab = (n) => { const m = html.match(new RegExp(`/\\* ${n}:begin \\*/([\\s\\S]*?)/\\* ${n}:end \\*/`)); if (!m) { console.log("FALHA bloco " + n + " não encontrado"); process.exit(1); } return m[1]; };
 const sb = { Array, Object, Set, Math, Number, Error, JSON, Boolean }; vm.createContext(sb);
 vm.runInContext(grab("HG") + "\n" + grab("LOOK") + "\nthis.HG = HG; this.LOOK = LOOK;", sb);

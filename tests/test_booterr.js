@@ -1,6 +1,6 @@
 // Capturador de erros de boot (bloco BOOTERR em web/index.html). Rodar: node tests/test_booterr.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* BOOTERR:begin \*\/([\s\S]*?)\/\* BOOTERR:end \*\//);
 if (!m) { console.log("FALHA bloco BOOTERR não encontrado"); process.exit(1); }
 let fail = 0;

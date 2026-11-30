@@ -1,6 +1,6 @@
 // Exportar/importar layout completo (PCL2, makeFull em web/index.html). Rodar: node tests/test_fullshare.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const blk = (n) => { const m = html.match(new RegExp(`/\\* ${n}:begin \\*/([\\s\\S]*?)/\\* ${n}:end \\*/`)); if (!m) { console.log("FALHA bloco " + n); process.exit(1); } return m[1]; };
 let fail = 0;
 const t = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fail++; console.log(ok ? "OK   " : "FALHA", name, ok ? "" : `(${JSON.stringify(got)} != ${JSON.stringify(want)})`); };

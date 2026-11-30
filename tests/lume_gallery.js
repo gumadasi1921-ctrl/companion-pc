@@ -1,7 +1,7 @@
 // Galeria do Lume (SO DESENVOLVIMENTO, fora do app): gera tests/lume_gallery.html com os 8 estados da skin, claro/escuro.
 // Rodar: node tests/lume_gallery.js   (abre tests/lume_gallery.html no navegador). Também mede o peso da skin.
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* LUMESKIN:begin \*\/([\s\S]*?)\/\* LUMESKIN:end \*\//);
 if (!m) { console.log("FALHA bloco LUMESKIN não encontrado"); process.exit(1); }
 const sb = {}; vm.createContext(sb); vm.runInContext(m[1] + "\nthis.out={LUME_STATES,LUME_SKINS,lumeSkinCss,lumeSvg};", sb);

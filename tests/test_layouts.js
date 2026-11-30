@@ -1,6 +1,6 @@
 // Perfis de layout (makeLayouts em web/index.html): migração, gancho, criar/aplicar/renomear/duplicar/apagar, compartilhar. Rodar: node tests/test_layouts.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* LAY:begin \*\/([\s\S]*?)\/\* LAY:end \*\//);
 if (!m) { console.log("FALHA bloco LAY não encontrado"); process.exit(1); }
 let fail = 0;

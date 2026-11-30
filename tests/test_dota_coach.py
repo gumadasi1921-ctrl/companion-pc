@@ -118,7 +118,7 @@ def main():
         # compra exata
         c = od.coach(74, live(items=(1,)))["items"]["list"]
         check("item que já tenho (por id) não aparece", 1 not in [r["id"] for r in c])
-        web = (ROOT.parent / "windows" / "server" / "web" / "index.html").read_text(encoding="utf-8")
+        web = __import__("_web").html()
         check("Próximos itens: ouro suficiente diz \"dá para comprar\" (não \"pronto\"); sem ouro, \"faltam X\"", 'r.missing > 0 ? `faltam ${dNum(r.missing)}` : "dá para comprar"' in web and '"pronto") : ""' not in web)
         # componentes: tenho o Power Treads -> Boots/Gloves/Belt não são "falta"
         c = od.coach(74, live(clock_s=300, items=(63,)))["items"]

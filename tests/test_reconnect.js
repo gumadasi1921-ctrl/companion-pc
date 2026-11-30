@@ -1,6 +1,6 @@
 // Reconexão do app (bloco RC em web/index.html): socket morto/preso, backoff, gatilhos. Rodar: node tests/test_reconnect.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* RC:begin \*\/([\s\S]*?)\/\* RC:end \*\//);
 if (!m) { console.log("FALHA bloco RC não encontrado"); process.exit(1); }
 const sb = { Math, Date }; vm.createContext(sb); vm.runInContext(m[1] + "\nthis.makeRc = makeRc; this.rcDelay = rcDelay;", sb);

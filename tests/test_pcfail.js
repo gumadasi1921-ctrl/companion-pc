@@ -1,6 +1,6 @@
 // PC que recusa/não responde (bloco PCF em web/index.html): texto por motivo, destino do "Voltar", prazo do "Reconectando…". Rodar: node tests/test_pcfail.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* PCF:begin \*\/([\s\S]*?)\/\* PCF:end \*\//);
 if (!m) { console.log("FALHA bloco PCF não encontrado"); process.exit(1); }
 const sb = { String }; vm.createContext(sb); vm.runInContext(m[1] + "\nthis.i = pcFailInfo; this.b = pcBackTarget; this.s = pcStuck; this.MS = PCF_STUCK_MS;", sb);

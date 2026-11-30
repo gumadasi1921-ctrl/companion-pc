@@ -9,8 +9,10 @@ SRC = Path(__file__).resolve().parent.parent / "windows" / "server"
 sys.path.insert(0, str(SRC))
 import multipc  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 HTML = (SRC / "web" / "index.html").read_bytes()
-APP = HTML.decode("utf-8")
+from _web import html as _html  # noqa: E402
+APP = _html()
 
 
 class BuildMeta(unittest.TestCase):
@@ -24,7 +26,7 @@ class BuildMeta(unittest.TestCase):
         out = multipc.with_build_meta(HTML, 42).decode("utf-8")
         m = re.search(r'<meta name="build" content="([^"]*)">', out)
         self.assertEqual(m.group(1), "42")
-        self.assertEqual(len(out) - len(APP), len('\n<meta name="build" content="42">'))
+        self.assertEqual(len(out) - len(HTML.decode("utf-8")), len('\n<meta name="build" content="42">'))
 
     def test_sem_head_nao_muda(self):
         self.assertEqual(multipc.with_build_meta(b"<html></html>", 5), b"<html></html>")

@@ -1,6 +1,6 @@
 // Entrar sozinho no PC ligado (bloco APC em web/index.html). Rodar: node tests/test_autopc.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* APC:begin \*\/([\s\S]*?)\/\* APC:end \*\//);
 if (!m) { console.log("FALHA bloco APC não encontrado"); process.exit(1); }
 const sb = { Promise, Array, Object }; vm.createContext(sb); vm.runInContext(m[1] + "\nthis.makeAutoPc = makeAutoPc;", sb);

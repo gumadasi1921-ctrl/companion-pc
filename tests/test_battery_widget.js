@@ -1,6 +1,6 @@
 // Widget Bateria (bloco BTW em web/index.html): nome curto, cor por %, ícone, estado, ordem. Rodar: node tests/test_battery_widget.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* BTW:begin \*\/([\s\S]*?)\/\* BTW:end \*\//);
 if (!m) { console.log("FALHA bloco BTW não encontrado"); process.exit(1); }
 const sb = { String, Array, Number }; vm.createContext(sb); vm.runInContext(m[1] + "\nthis.B = BTW;", sb);

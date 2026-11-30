@@ -1,6 +1,6 @@
 // Grade do Início (HG em web/index.html): posição por widget, troca de lugar, gravidade vertical, páginas, migração. Rodar: node tests/test_homegrid.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* HG:begin \*\/([\s\S]*?)\/\* HG:end \*\//);
 if (!m) { console.log("FALHA bloco HG não encontrado"); process.exit(1); }
 const sb = { Array, Object, Set, Math, Number, Error }; vm.createContext(sb); vm.runInContext(m[1] + "\nthis.HG = HG;", sb);

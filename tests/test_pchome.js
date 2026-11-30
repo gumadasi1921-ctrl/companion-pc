@@ -1,6 +1,6 @@
 // Layout do Início por PC (bloco PCH em web/index.html). Rodar: node tests/test_pchome.js
 const fs = require("fs"), vm = require("vm"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "..", "windows", "server", "web", "index.html"), "utf8");
+const html = require("./_web").html();
 const m = html.match(/\/\* PCH:begin \*\/([\s\S]*?)\/\* PCH:end \*\//);
 if (!m) { console.log("FALHA bloco PCH não encontrado"); process.exit(1); }
 const sb = { Object, Array, Number }; vm.createContext(sb); vm.runInContext(m[1] + "\nthis.makePcHome = makePcHome;", sb);
