@@ -18,16 +18,6 @@ function syncChrome() {
   if (vis("dash")) drawSparks();
 }
 pccTheme.onScheme = syncChrome;   // modo automático: o aparelho trocou claro/escuro
-function applyTheme() {
-  pccTheme.apply(prefs);
-  document.body.classList.toggle("crt", prefs.crt && prefs.theme === "fallout");
-  document.querySelectorAll("#themes button").forEach((b) => b.classList.toggle("on", b.dataset.variant === prefs.variant));
-  document.querySelectorAll("#ap-theme button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.pick === prefs.theme));
-  document.querySelectorAll("#ap-mode button").forEach((b) => b.classList.toggle("on", b.dataset.mode === prefs.mode));
-  document.querySelectorAll("#ap-accent button").forEach((b) => b.classList.toggle("on", b.dataset.accent === prefs.accent));
-  syncChrome();
-  try { fxSync(); navMark(prefs.tab); liqPlace(true); } catch {}
-}
 $("themes").onclick = (e) => { const b = e.target.closest("[data-variant]"); if (!b) return; buzz(8); prefs.variant = b.dataset.variant; store.set("variant", prefs.variant); applyTheme(); };
 $("ap-theme").onclick = (e) => { const b = e.target.closest("[data-pick]"); if (!b) return; buzz(8); prefs.theme = b.dataset.pick; store.set("theme", prefs.theme); applyTheme(); };
 $("ap-mode").onclick = (e) => { const b = e.target.closest("[data-mode]"); if (!b) return; buzz(8); prefs.mode = b.dataset.mode; store.set("mode", prefs.mode); applyTheme(); };

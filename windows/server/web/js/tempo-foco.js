@@ -1,4 +1,8 @@
 "use strict";
+function bindSwitch(id, key, onChange) {
+  const sw = $(id); sw.classList.toggle("on", !!prefs[key]);
+  sw.onclick = () => { prefs[key] = !prefs[key]; store.set(key, prefs[key]); sw.classList.toggle("on", prefs[key]); onChange && onChange(); };
+}
 /* TF:begin */
 // ---- Tempo e foco: funções puras (sem DOM; testes: node tests/test_timewidgets.js)
 const TF_CITIES = [["São Paulo", "America/Sao_Paulo"], ["Manaus", "America/Manaus"], ["Lisboa", "Europe/Lisbon"], ["Londres", "Europe/London"], ["Paris", "Europe/Paris"], ["Berlim", "Europe/Berlin"], ["Madri", "Europe/Madrid"], ["Roma", "Europe/Rome"], ["Moscou", "Europe/Moscow"], ["Istambul", "Europe/Istanbul"], ["Dubai", "Asia/Dubai"], ["Mumbai", "Asia/Kolkata"], ["Bangkok", "Asia/Bangkok"], ["Xangai", "Asia/Shanghai"], ["Seul", "Asia/Seoul"], ["Tóquio", "Asia/Tokyo"], ["Sydney", "Australia/Sydney"], ["Auckland", "Pacific/Auckland"], ["Honolulu", "Pacific/Honolulu"], ["Los Angeles", "America/Los_Angeles"], ["Denver", "America/Denver"], ["Chicago", "America/Chicago"], ["Nova York", "America/New_York"], ["Toronto", "America/Toronto"], ["Cidade do México", "America/Mexico_City"], ["Bogotá", "America/Bogota"], ["Buenos Aires", "America/Argentina/Buenos_Aires"], ["Santiago", "America/Santiago"], ["Cairo", "Africa/Cairo"], ["Joanesburgo", "Africa/Johannesburg"]];

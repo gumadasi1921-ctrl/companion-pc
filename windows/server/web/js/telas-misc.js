@@ -626,9 +626,15 @@ async function applyWake() {
     } else if (!prefs.wake && wakeLock) { await wakeLock.release(); wakeLock = null; }
   } catch { /* sem HTTPS/localhost o Android não deixa */ }
 }
-function bindSwitch(id, key, onChange) {
-  const sw = $(id); sw.classList.toggle("on", !!prefs[key]);
-  sw.onclick = () => { prefs[key] = !prefs[key]; store.set(key, prefs[key]); sw.classList.toggle("on", prefs[key]); onChange && onChange(); };
+function applyTheme() {
+  pccTheme.apply(prefs);
+  document.body.classList.toggle("crt", prefs.crt && prefs.theme === "fallout");
+  document.querySelectorAll("#themes button").forEach((b) => b.classList.toggle("on", b.dataset.variant === prefs.variant));
+  document.querySelectorAll("#ap-theme button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.pick === prefs.theme));
+  document.querySelectorAll("#ap-mode button").forEach((b) => b.classList.toggle("on", b.dataset.mode === prefs.mode));
+  document.querySelectorAll("#ap-accent button").forEach((b) => b.classList.toggle("on", b.dataset.accent === prefs.accent));
+  syncChrome();
+  try { fxSync(); navMark(prefs.tab); liqPlace(true); } catch {}
 }
 const pcAutoPaint = () => { for (const id of ["sw-pcauto", "sw-pcauto2"]) { const e = $(id); if (e) e.classList.toggle("on", !!prefs.pcauto); } };
 for (const id of ["sw-pcauto", "sw-pcauto2"]) $(id).onclick = () => { prefs.pcauto = !prefs.pcauto; store.set("pcauto", prefs.pcauto); pcAutoPaint(); };
