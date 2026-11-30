@@ -2397,6 +2397,7 @@ html.lm-still .home.editing .hw:not(.hw-slot) { animation: none; outline: 2px da
 .cal-e.now { background: color-mix(in srgb, var(--accent, var(--p)) 16%, transparent); padding-left: 6px; margin: 0 -6px 0 0; }
 .cal-e.now .cal-bar { width: 4px; } .cal-e.now .cal-n { font-weight: 700; }
 .cal-t { flex: none; display: flex; flex-direction: column; width: 38px; font-variant-numeric: tabular-nums; } .cal-t b { font-size: 12px; line-height: 15px; font-weight: 600; } .cal-t small { font-size: 11px; line-height: 13px; color: var(--text-2, var(--p2)); }
+.cal-src { display: block; font-size: 10px; line-height: 12px; font-weight: 500; opacity: .7; }
 .cal-n { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 16px; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
 .cal-j { flex: none; display: flex; align-items: center; min-height: 44px; margin: -8px 0; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--accent, var(--p)); }
 .cal-ad { background: color-mix(in srgb, var(--accent, var(--p)) 14%, transparent); padding-left: 8px; margin-bottom: 2px; } .cal-ad b { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cal-adl { flex: none; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent, var(--p)); }
@@ -7184,7 +7185,7 @@ document.addEventListener("click", (e) => {
 const ag = { d: null, off: 0 };
 const agNow = () => Date.now() + ag.off;
 const agHM = (t) => new Date(t * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-function agSet(d) { if (!d || typeof d !== "object") return; ag.d = d; ag.off = (+d.now || 0) * 1000 - Date.now(); homeUpd("agenda"); if (clSync()) { homeUpd("calendar"); if (vis("calendar")) clRender(); } }
+function agSet(d) { if (!d || typeof d !== "object") return; ag.d = d; ag.off = (+d.now || 0) * 1000 - Date.now(); homeUpd("agenda"); homeUpd("agendalist"); if (clSync()) { homeUpd("calendar"); if (vis("calendar")) clRender(); } }
 function agCount(nx) {
   if (nx.now) return "agora";
   const m = Math.ceil((nx.start * 1000 - agNow()) / 60000);
@@ -7235,20 +7236,20 @@ function calIdx(d) {   // dia (AAAA-MM-DD) -> eventos; dia inteiro de vários di
 function calMsg(d, fb) { return d.state === "off" ? "Configure a agenda no painel do PC" : d.state === "ok" || (d.state === "net_error" && d.at) ? fb : agEmpty(d); }
 function calRow(e) {
   if (e.allday) return `<div class="cal-c cal-ad"><span class="cal-adl">dia inteiro</span><b>${esc(e.title)}</b></div>`;
-  return `<div class="cal-c cal-e${calLive(e) ? " now" : ""}"><span class="cal-t"><b>${calHM(e.start)}</b><small>${calHM(e.end > e.start ? e.end : e.start)}</small></span><span class="cal-bar"></span><span class="cal-n">${esc(e.title)}</span>${e.join ? `<button class="cal-j" type="button" data-cal-join="${esc(e.id)}">Entrar</button>` : ""}</div>`;
+  return `<div class="cal-c cal-e${calLive(e) ? " now" : ""}"><span class="cal-t"><b>${calHM(e.start)}</b><small>${calHM(e.end > e.start ? e.end : e.start)}</small></span><span class="cal-bar"></span><span class="cal-n">${esc(e.title)}${e.src ? `<small class="cal-src">${esc(e.src)}</small>` : ""}</span>${e.join ? `<button class="cal-j" type="button" data-cal-join="${esc(e.id)}">Entrar</button>` : ""}</div>`;
 }
 const calDayLabel = (iso, today) => (iso === today ? "Hoje" : iso === calAdd(today, 1) ? "Amanhã" : CAL_WS[new Date(iso + "T00:00:00Z").getUTCDay()] + ", " + iso.slice(8) + "/" + iso.slice(5, 7));
 // lista do widget por tamanho; em pé (sem páginas) não há encaixe automático: orçamento de linhas e "+N" fixo
-function calList(d, z, pg) {
+function calList(d, z, pg, ndays) {
   const idx = calIdx(d), today = calIso(calNow()), left = (iso) => (idx.get(iso) || []).filter((e) => iso !== today || !calOver(e));
-  const days = z === "G" ? [0, 1, 2, 3, 4, 5, 6] : z === "A" ? [0, 1] : [0];
+  const days = ndays ? Array.from({ length: ndays }, (_, k) => k) : z === "G" ? [0, 1, 2, 3, 4, 5, 6] : z === "A" ? [0, 1] : [0];
   const groups = [];
   for (const k of days) {
     const iso = calAdd(today, k), a = left(iso);
     if (k && !a.length) continue;
-    groups.push({ n: calDayLabel(iso, today), head: z === "G" || k > 0, a });
+    groups.push({ n: calDayLabel(iso, today), head: z === "G" || k > 0 || !!ndays, a });
   }
-  if (z === "G" && groups.every((g) => !g.a.length)) groups[0] = { n: "Hoje", head: false, a: [] };
+  if ((z === "G" || ndays) && groups.every((g) => !g.a.length)) groups[0] = { n: "Hoje", head: false, a: [] };
   let budget = pg ? 999 : { A: 5, G: 8, L: 4 }[z] || 4;
   return groups.map((g) => {
     const rows = g.a.length ? g.a.slice(0, Math.max(0, budget)).map(calRow) : [`<div class="cal-c cal-emp">${esc(g.n === "Hoje" ? calMsg(d, "Nenhum evento hoje") : "Nenhum evento")}</div>`];
@@ -7392,9 +7393,9 @@ function calSwEnd(e) {
 document.addEventListener("pointerup", calSwEnd); document.addEventListener("pointercancel", calSwEnd);
 Object.assign(HOME_W, {
   agenda: {
-    name: "Próxima reunião", icon: "history", sizes: "PALG", def: "A",
+    name: "Próximo compromisso", icon: "history", sizes: "PALG", def: "A",
     html(z) {
-      const head = '<div class="hw-t"><span>Reunião</span><span data-k="cnt"></span></div>', join = '<button class="btn primary ag-join hidden" data-ag="join" data-k="join">Entrar</button>';
+      const head = '<div class="hw-t"><span>Próximo</span><span data-k="cnt"></span></div>', join = '<button class="btn primary ag-join hidden" data-ag="join" data-k="join">Entrar</button>';
       const main = '<div class="hmain ag-main"><b data-k="n">–</b><span data-k="nl"></span></div>';
       if (z === "P") return `<div class="pq" data-clip>${main}<div class="ag-ttl" data-k="ttl"></div>${join}</div>`;
       if (z === "L") return `<div class="ag-l">${main}<div class="ag-mid"><div class="ag-ttl" data-k="ttl"></div><div class="hsub1" data-k="when"></div></div>${join}</div>`;
@@ -7410,6 +7411,17 @@ Object.assign(HOME_W, {
       const j = hk(el, "join"); if (j) j.classList.toggle("hidden", !(nx && nx.join));
       const n = el.closest(".pager") ? 6 : { A: 3, G: 4 }[z] || 0;
       if (hk(el, "list")) setHtml(hk(el, "list"), (d.upcoming || []).slice(1, 1 + n).map((r) => `<div class="rw"><b>${esc(agDay(r.start) + agHM(r.start))}</b><span>${esc(r.title)}</span></div>`).join(""));
+    },
+  },
+  // "Agenda": hoje e os próximos dias, só a lista (mesmos dados e helpers do Calendário; sem mini-mês)
+  agendalist: {
+    name: "Agenda", icon: "calendar", sizes: "PALG", def: "A",
+    html(z) { return `<div class="cal-a${z === "G" ? " cal-gg-l" : ""}"><div class="hw-t"><span>Agenda</span></div><div class="cal-list" data-k="list" data-calfit></div></div>`; },
+    ready: () => !!ag.d,
+    upd(el) {
+      const d = ag.d, z = el.dataset.z;
+      if (!d.cal) return setHtml(hk(el, "list"), `<div class="cal-c cal-emp">Atualize o Companion no PC para ver a agenda</div>`);
+      setHtml(hk(el, "list"), calList(d, z, !!el.closest(".pager"), { P: 1, A: 3, L: 2, G: 5 }[z]));
     },
   },
   calendar: {
@@ -8074,7 +8086,7 @@ $("home-dots").addEventListener("click", (e) => {
 });
 matchMedia("(orientation: landscape)").addEventListener("change", () => { if (vis("inicio")) homeBuild(); });
 // funcionalidade do servidor de que cada widget depende: sem ela neste PC o widget fica no lugar, com "indisponível neste PC"
-const HOME_NEEDS = { claude: "claude", quota: "claude", battery: "battery", agenda: "agenda", calendar: "agenda", reminders: "reminders", timer: "timers", stopwatch: "timers", focushist: "pomo", now: "media", work: "work", today: "work", games: "library", notif: "notif", trello: "trello", monday: "monday", pomo: "pomo", dota: "dota" };
+const HOME_NEEDS = { claude: "claude", quota: "claude", battery: "battery", agenda: "agenda", agendalist: "agenda", calendar: "agenda", reminders: "reminders", timer: "timers", stopwatch: "timers", focushist: "pomo", now: "media", work: "work", today: "work", games: "library", notif: "notif", trello: "trello", monday: "monday", pomo: "pomo", dota: "dota" };
 // Início em páginas (deitado/tablet): nos tamanhos A e G as listas ocupam a altura que sobra e mostram quantos itens couberem
 // (só dados que já existem; o que não cabe fica escondido com .fx e volta quando a altura cresce).
 const HW_FIT = "[data-fit], [data-clip]";
@@ -11013,7 +11025,7 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
 
   // ====================================================================== Ajustes
   function settingsView(main) {
-    let orig = null, vals = null, net = null, editSc = null, bk = {}, tr = {}, clp = { hook: {}, busy: "", msg: "" }, up = { info: {}, chk: null, busy: "", msg: "", bad: false }, agp = {}, md = {}, mdForm = { token: "", on: false, boards: [], info: null, msg: "" }, agForm = { url: "", on: false, notify_min: 5, msg: "" }, trForm = { key: "", token: "", on: false, msg: "", mode: "all", prefix: "", ws: "", ids: [], running: ["Em execução"], approved: ["Aprovar"], todo: { mode: "today", list_id: "", position: 1 }, info: null, open: null };
+    let orig = null, vals = null, net = null, editSc = null, bk = {}, tr = {}, clp = { hook: {}, busy: "", msg: "" }, up = { info: {}, chk: null, busy: "", msg: "", bad: false }, agp = {}, md = {}, mdForm = { token: "", on: false, boards: [], info: null, msg: "" }, agForm = { sources: [], on: false, notify_min: 10, msg: "" }, trForm = { key: "", token: "", on: false, msg: "", mode: "all", prefix: "", ws: "", ids: [], running: ["Em execução"], approved: ["Aprovar"], todo: { mode: "today", list_id: "", position: 1 }, info: null, open: null };
     const body = h("div"), msg = h("span", { class: "pn-dim" });
     let dp = null; const dForm = { steam: "", msg: "", bad: false };
     main.append(h("section", {}, h("h1", {}, "Ajustes"), h("p", { class: "pn-sub" }, "Opções do servidor no PC."), body));
@@ -11182,12 +11194,12 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
     }
     const agSave = async () => {
       try {
-        const ch = { agenda: { on: agForm.on, notify_min: agForm.notify_min, ...(agForm.url.trim() ? { url: agForm.url.trim() } : {}) } };
-        await call("config_save", { changes: ch }); agForm.url = ""; agForm.msg = "Salvo."; await load();
+        const src = agForm.sources.map((x) => ({ ...(x.id ? { id: x.id } : {}), name: x.name.trim(), on: x.on, ...(x.url.trim() ? { url: x.url.trim() } : {}) }));
+        await call("config_save", { changes: { agenda: { on: agForm.on, notify_min: agForm.notify_min, sources: src } } }); agForm.msg = "Salvo."; await load();
       } catch (e) { agForm.msg = e.message; render(); }
     };
-    const agTest = async () => {
-      try { const r = await call("agenda_test", { url: agForm.url }, 25000); agForm.msg = "Lido" + (r.name ? " (" + r.name + ")" : "") + ": " + r.count + (r.count === 1 ? " reunião" : " reuniões") + " nos próximos 14 dias" + (r.skipped ? "; " + r.skipped + " não deu para ler" : "") + "."; }
+    const agTest = async (x) => {
+      try { const r = await call("agenda_test", { url: x.url, ...(x.id ? { id: x.id } : {}) }, 25000); agForm.msg = "Lido" + (r.name ? " (" + r.name + ")" : "") + ": " + r.count + (r.count === 1 ? " reunião" : " reuniões") + " nos próximos 14 dias" + (r.skipped ? "; " + r.skipped + " não deu para ler" : "") + "."; }
       catch (e) { agForm.msg = e.message; }
       render();
     };
@@ -11231,20 +11243,26 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
     }
     function agendaCard() {
       const at = agp.at ? new Date(agp.at * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
-      const line = !agp.has_url ? "Sem endereço salvo." : !agp.on ? "Desligada."
-        : agp.state === "bad_url" ? "O calendário recusou o endereço. Cole o endereço secreto em formato iCal de novo."
-        : agp.state === "bad_feed" ? "O endereço não devolveu um calendário .ics."
-        : agp.state === "net_error" ? "Sem conexão com o calendário" + (at ? " (mostrando a leitura das " + at + ")" : "") + "."
+      const ST = { bad_url: "recusou o endereço", bad_feed: "não devolveu um calendário .ics", net_error: "sem conexão (mostrando a última leitura)", waiting: "aguardando a 1ª leitura", off: "desligado", ok: "ok" };
+      const line = !agForm.sources.length ? "Sem calendário salvo." : !agp.on ? "Desligada."
         : agp.state === "ok" ? "Funcionando · atualizada às " + at + (agp.skipped ? " · " + agp.skipped + " evento(s) com fuso ou regra desconhecidos ficaram de fora" : "") : "Aguardando a primeira leitura (só com o celular conectado).";
+      const row = (x, i) => h("div", { class: "pn-form", style: "margin-top:10px;padding-top:8px;border-top:1px solid var(--line, #3334)" },
+        h("div", { class: "pn-row" }, h("input", { class: "pn-in pn-grow", type: "text", maxlength: "20", "aria-label": "Nome do calendário " + (i + 1), placeholder: "Nome (ex.: Pessoal, Trabalho)", value: x.name, oninput: (e) => { x.name = e.target.value; } }),
+          h("button", { class: "pn-sw", type: "button", role: "switch", "aria-checked": x.on, "aria-label": "Usar este calendário", onclick: () => { x.on = !x.on; render(); } })),
+        h("input", { class: "pn-in", type: "password", autocomplete: "off", spellcheck: "false", maxlength: "1500", "aria-label": "Endereço secreto do calendário " + (i + 1),
+          placeholder: x.id ? "•••••••• (já salvo; deixe em branco para manter)" : "https://…/basic.ics, outlook …/calendar.ics ou webcal://…", value: x.url, oninput: (e) => { x.url = e.target.value; } }),
+        h("div", { class: "pn-row" }, h("span", { class: "pn-faint pn-grow", role: "status" }, x.id && x.state && x.state !== "ok" ? "Este calendário: " + (ST[x.state] || x.state) + "." : x.id && x.state === "ok" ? "Este calendário: ok." : ""),
+          h("button", { class: "pn-btn", type: "button", onclick: () => agTest(x) }, "Testar"),
+          h("button", { class: "pn-btn", type: "button", onclick: () => { agForm.sources.splice(i, 1); render(); } }, "Remover")));
       return h("div", { class: "pn-card" },
-        h("div", { class: "pn-faint" }, "Mostra a próxima reunião no celular. O Companion só LÊ o calendário (nunca escreve nada nele) e guarda o endereço só neste PC. No Google Agenda: Configurações › seu calendário › “Endereço secreto no formato iCal”. Quem tem esse endereço vê a agenda: não o compartilhe."),
-        h("div", { class: "pn-form", style: "margin-top:8px" }, h("label", { for: "ag-url" }, "Endereço secreto (.ics)"), h("input", { id: "ag-url", class: "pn-in", type: "password", autocomplete: "off", spellcheck: "false", maxlength: "1500",
-          placeholder: agp.has_url ? "•••••••• (já salvo; deixe em branco para manter)" : "https://calendar.google.com/…/basic.ics", value: agForm.url, oninput: (e) => { agForm.url = e.target.value; } })),
-        h("div", { class: "pn-row", style: "margin-top:10px" }, h("div", { class: "pn-grow", id: "lb-ag" }, "Mostrar a próxima reunião no celular"),
+        h("div", { class: "pn-faint" }, "Mostra a agenda (hoje e próximos dias) e o próximo compromisso no celular. Cole até 5 links .ics: Google (Configurações › seu calendário › “Endereço secreto no formato iCal”), Outlook (Calendário publicado › ICS) ou iCloud (calendário compartilhado › Calendário público, link webcal). O Companion só LÊ (nunca escreve nada), relê a cada 10 min e guarda os endereços só neste PC; eles nunca vão ao celular nem ao log. Quem tem o endereço vê a agenda: não o compartilhe."),
+        agForm.sources.map(row),
+        agForm.sources.length < 5 ? h("div", { style: "margin-top:10px" }, h("button", { class: "pn-btn", type: "button", onclick: () => { agForm.sources.push({ id: "", name: "", url: "", on: true, state: "" }); render(); } }, "Adicionar calendário")) : null,
+        h("div", { class: "pn-row", style: "margin-top:10px" }, h("div", { class: "pn-grow", id: "lb-ag" }, "Mostrar a agenda no celular"),
           h("button", { class: "pn-sw", type: "button", role: "switch", "aria-checked": !!agForm.on, "aria-labelledby": "lb-ag", onclick: () => { agForm.on = !agForm.on; render(); } })),
-        h("div", { class: "pn-row", style: "margin-top:10px" }, h("label", { class: "pn-grow", for: "ag-min" }, "Avisar antes da reunião"),
+        h("div", { class: "pn-row", style: "margin-top:10px" }, h("label", { class: "pn-grow", for: "ag-min" }, "Avisar antes do compromisso (segura durante o foco)"),
           h("select", { id: "ag-min", class: "pn-in", onchange: (e) => { agForm.notify_min = parseInt(e.target.value, 10); render(); } }, [1, 5, 10, 15].map((v) => h("option", { value: v, selected: v === agForm.notify_min }, v + " min")))),
-        h("div", { class: "pn-foot" }, h("button", { class: "pn-btn primary", type: "button", onclick: agSave }, "Salvar"), h("button", { class: "pn-btn", type: "button", onclick: agTest }, "Testar"),
+        h("div", { class: "pn-foot" }, h("button", { class: "pn-btn primary", type: "button", onclick: agSave }, "Salvar"),
           h("span", { class: "pn-faint", role: "status" }, agForm.msg)),
         h("div", { class: "pn-faint", style: "margin-top:6px" }, line));
     }
@@ -11476,7 +11494,7 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
     }
     const load = async () => {
       try { try { up.info = await call("update_info"); } catch (e) { /* ok */ }
-      const c = await call("config_get"); net = c.net; bk = c.backup || {}; tr = c.trello || {}; trFill(); md = c.monday || {}; mdForm.on = !!md.on; mdForm.boards = clone(md.boards_cfg || []); try { dp = await call("dota_status"); dForm.steam = dp.steam_id || ""; } catch { dp = null; } clp = { ...(c.claude || {}), busy: "", msg: clp.msg || "" }; agp = c.agenda || {}; agForm.on = !!agp.on; agForm.notify_min = agp.notify_min || 5; orig = {}; KEYS.forEach((k) => { orig[k] = clone(c[k]); }); vals = clone(orig); editSc = null; render(); } catch (e) { fail(e); }
+      const c = await call("config_get"); net = c.net; bk = c.backup || {}; tr = c.trello || {}; trFill(); md = c.monday || {}; mdForm.on = !!md.on; mdForm.boards = clone(md.boards_cfg || []); try { dp = await call("dota_status"); dForm.steam = dp.steam_id || ""; } catch { dp = null; } clp = { ...(c.claude || {}), busy: "", msg: clp.msg || "" }; agp = c.agenda || {}; agForm.on = !!agp.on; agForm.notify_min = agp.notify_min || 10; agForm.sources = (agp.sources || []).map((x) => ({ id: x.id, name: x.name || "", url: "", on: x.on !== false, state: x.state })); orig = {}; KEYS.forEach((k) => { orig[k] = clone(c[k]); }); vals = clone(orig); editSc = null; render(); } catch (e) { fail(e); }
     };
     return { start: load, stop() {} };
   }
