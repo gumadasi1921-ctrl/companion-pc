@@ -13,8 +13,9 @@ Só o Steam ID público configurado no painel (SteamID64 ou o número de 32 bits
                               talentos, itens iniciais, itens principais e neutros) das partidas PARSEADAS do OpenDota
   /constants/patch, ability_ids, hero_abilities, abilities   patch atual e nomes/ícones das habilidades e talentos
 Cache em disco (dota-od.json ao lado do config.json, atômico, corrompido vira .bad-<data-hora>): perfil/recentes/heróis/wl
-renovam a cada 10 min só com aparelho conectado; as constantes a cada 7 dias. Limite próprio de 500 chamadas por dia
-(o plano grátis dá 2000/dia e 60/min); 429 ou erro = recuo e a última cópia continua valendo, com a data.
+renovam só com aparelho conectado E alguém olhando o Dota (tela Dota vista há < 15 min ou partida em curso): recentes a cada 10 min,
+perfil/heróis/V-D a cada 1 h; as constantes a cada 7 dias. Limite próprio de 1000 chamadas por dia (o plano grátis dá 2000/dia e
+60/min); falha de rede não conta no limite; erro seguido = recuo 1/2/4/8/10 min, 429 = 5 min; a última cópia continua valendo, com a data.
 No log só "OpenDota ok/erro" (nunca ID, nome ou conteúdo). Nada é escrito em nenhuma API."""
 import calendar
 import json
@@ -34,12 +35,16 @@ log = logging.getLogger("companion.dota.od")
 BASE = os.environ.get("COMPANION_OD_BASE") or "https://api.opendota.com/api"   # a variável é só dos testes
 CDN_HOST = "https://cdn.cloudflare.steamstatic.com"
 TTL_S = 600
+# Releitura do perfil: só as partidas recentes a cada 10 min (também servem ao resultado oficial); medalha, mais jogados e V/D
+# mudam devagar, 1 h. (O servidor relia as 4 partes a cada 10 min o dia todo: 576 chamadas/dia, mais que o limite.)
+SEC_TTL = {"recent": 600, "profile": 3600, "heroes": 3600, "wl": 3600}
 CONST_TTL_S = 7 * 86400
-DAILY_MAX = 500
+DAILY_MAX = 1000
 TIMEOUT_S = 8
 MAX_BYTES = 8 * 1024 * 1024
 BACKOFF_429_S = 300
 BACKOFF_ERR_S = 60
+BACKOFF_LADDER_S = (60, 120, 240, 480, 600)   # erro de rede/servidor repetido: 1, 2, 4, 8 e 10 min (volta ao 1 º com um sucesso)
 WATCH_EVERY_S, WATCH_MAX_S, WATCH_MAX_CALLS = 30, 600, 20
 MATCH_BATCH = 3            # itens das partidas: no máximo 3 leituras de /matches/{id} por ciclo (10 min); cada partida é lida uma vez
 MATCH_TRIES = 3            # partida sem os itens do jogador: desiste depois de 3 tentativas
@@ -459,6 +464,8 @@ class OpenDota:
         self.hb_err = None
         self.hb_blocked_until = 0.0  # Explorer (build do herói) fora/lento: recuo próprio
         self.error = None           # tipo do último erro (None = ok)
+        self.err_streak = 0         # erros seguidos (escada do recuo)
+        self.active = True          # False = ninguém olha o Dota (tela fechada e sem partida): o perfil não é relido (o servidor liga/desliga)
         self.watch = None            # {"id", "since", "last", "calls"}
         self.official = None         # entrada de recentMatches da partida observada, quando aparece
         self.match_batch_at = -1e12  # última leitura em lote de /matches/{id}
@@ -527,12 +534,20 @@ class OpenDota:
             raise OdError("cota")
         c["n"] += 1
         try:
-            return self.fetch(BASE + path, timeout=EXPLORER_TIMEOUT_S) if path.startswith("/explorer") else self.fetch(BASE + path)
+            out = self.fetch(BASE + path, timeout=EXPLORER_TIMEOUT_S) if path.startswith("/explorer") else self.fetch(BASE + path)
+            self.err_streak = 0
+            return out
         except OdError as e:
+            if e.kind == "rede":
+                c["n"] -= 1       # nem chegou ao OpenDota (sem rede/prazo): não gasta o limite do dia
             if path.startswith("/explorer") and e.kind != "limite":
                 self.hb_blocked_until = now + BUILD_BACKOFF_S     # Explorer lento/fora só segura a build; o resto segue
             elif e.code != 404:   # 404 = esta partida/perfil não existe lá; não é motivo para parar as outras leituras
-                self.blocked_until = now + (BACKOFF_429_S if e.kind == "limite" else BACKOFF_ERR_S)
+                if e.kind == "limite":
+                    self.blocked_until = now + BACKOFF_429_S
+                else:
+                    self.blocked_until = now + BACKOFF_LADDER_S[min(self.err_streak, len(BACKOFF_LADDER_S) - 1)]
+                    self.err_streak += 1
             raise
 
     def _store(self, group, key, d):
@@ -597,7 +612,8 @@ class OpenDota:
                 if self._hb_stale(k):
                     todo.append(("hb", k))
         if acc:
-            todo += [("sec", s) for s in SECTIONS if self._stale("sec", s, TTL_S)]
+            if self.active or self._watching():     # ninguém olhando o Dota e sem partida: não relê o perfil
+                todo += [("sec", s) for s in SECTIONS if self._stale("sec", s, SEC_TTL[s])]
             if self._watching() and self.clock() - self.watch["last"] >= WATCH_EVERY_S and ("sec", "recent") not in todo:
                 todo.append(("sec", "recent"))
             if self._batch_ok() and self._missing_matches():
@@ -618,6 +634,10 @@ class OpenDota:
     def _items_have_components(self):
         d = (self.data["consts"].get("items") or {}).get("d")
         return not d or "c" in next(iter(d.values()))     # cópia antiga (sem componentes) = relê uma vez
+
+    def set_active(self, on):
+        """O servidor diz se alguém está olhando o Dota (tela aberta há pouco ou partida em curso)."""
+        self.active = bool(on)
 
     def want_hero(self, hid):
         """O herói da partida em curso (id numérico) ou None."""
@@ -936,7 +956,7 @@ class OpenDota:
                              for h in (top or [])[:5]]
         ats = [e["at"] for e in list(self.data["sec"].values())]
         out["fetched_at"] = min(ats) if ats else None
-        out["stale"] = bool(self.error) or (bool(ats) and self.clock() - min(ats) > 2 * TTL_S)
+        out["stale"] = bool(self.error) or False
         return out
 
     def _items_of(self, match_id, byid):

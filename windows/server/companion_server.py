@@ -2602,8 +2602,13 @@ async def dota_send(state, only=None):
             clients.discard(ws)
 
 
+DOTA_SEEN = [-1e9]      # última vez (monotonic) que um aparelho abriu a tela Dota (dota.get)
+DOTA_SEEN_S = 900       # tela Dota "aberta" = vista há menos de 15 min; depois disso, sem partida, o perfil do OpenDota não é relido
+
+
 async def dota_get():
     """Ação dota.get: estado atual (consulta a ponte agora, na fila de disco)."""
+    DOTA_SEEN[0] = time.monotonic()
     await on_io(DOTA.poll, *dota_proc())
     return {"d": dota_final(), "auto_open": DOTA.auto_open, "img_key": IMG.key()}
 
@@ -2623,6 +2628,8 @@ async def dota_loop():
                 if g and g.get("result") and g["result"].get("match_id"):
                     OD.watch_match(g["result"]["match_id"])    # pós-jogo: procura a partida oficial (30 s, até 10 min)
                 src = g if g and g.get("phase") in ("pregame", "game") else (DOTA.state if DOTA.up and (DOTA.state or {}).get("phase") in ("pregame", "game") else None)
+                live = bool(g and g.get("phase") in ("pregame", "game", "postgame")) or bool(DOTA.up and (DOTA.state or {}).get("phase") in ("pregame", "game", "postgame"))
+                OD.set_active(live or time.monotonic() - DOTA_SEEN[0] < DOTA_SEEN_S)   # sem tela Dota aberta e sem partida: pausa a releitura do perfil
                 OD.want_hero(((src or {}).get("hero") or {}).get("hero_id"))   # o herói da partida: só ele gera leituras de itens/benchmarks
                 if OD.due(True):
                     await asyncio.to_thread(OD.refresh)         # fora da fila de disco: pode levar alguns segundos

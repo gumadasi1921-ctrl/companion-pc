@@ -117,7 +117,7 @@ def main():
         clock.t += 300
         check("dentro dos 10 min: nada a buscar", od.needs() == [] and not od.refresh() and len(net.calls) == n)
         clock.t += 400
-        check("depois de 10 min: 4 seções + lote de partidas (constantes não)", len(od.needs()) == 5)
+        check("depois de 10 min: só as partidas recentes + lote de partidas (perfil, heróis e V/D esperam 1 h; constantes não)", sorted(od.needs()) == [("match", None), ("sec", "recent")], str(od.needs()))
         od.refresh()
         mt = [c for c in net.calls if c.startswith("/matches/")]
         check("2º ciclo lê as 2 que faltam; depois nunca mais", mt[3:] == ["/matches/9000000002", "/matches/9000000001"] and len(mt) == 5, str(mt))
