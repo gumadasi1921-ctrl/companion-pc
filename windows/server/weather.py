@@ -17,6 +17,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import air as airmod
+
 log = logging.getLogger("companion.weather")
 
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
@@ -103,7 +105,7 @@ def parse_forecast(raw):
         text, icon = describe(c.get("weather_code"), 0 if day == 0 else 1)
         out["current"] = _put({"time": c["time"]}, temp=_num(c.get("temperature_2m")), feels=_num(c.get("apparent_temperature")),
                               humidity=_num(c.get("relative_humidity_2m"), 0), wind=_num(c.get("wind_speed_10m")),
-                              code=_num(c.get("weather_code"), 0), is_day=1 if day != 0 else 0, text=text, icon=icon)
+                              uv=_num(c.get("uv_index")), code=_num(c.get("weather_code"), 0), is_day=1 if day != 0 else 0, text=text, icon=icon)
     h = raw.get("hourly")
     hours = []
     if isinstance(h, dict) and isinstance(h.get("time"), list):
@@ -124,7 +126,7 @@ def parse_forecast(raw):
             text, icon = describe(_col(d, "weather_code", i), 1)
             sr, ss = _col(d, "sunrise", i), _col(d, "sunset", i)
             days.append(_put({"d": t}, max=_num(_col(d, "temperature_2m_max", i)), min=_num(_col(d, "temperature_2m_min", i)),
-                             pop=_num(_col(d, "precipitation_probability_max", i), 0),
+                             pop=_num(_col(d, "precipitation_probability_max", i), 0), uv=_num(_col(d, "uv_index_max", i)),
                              sunrise=sr if isinstance(sr, str) else None, sunset=ss if isinstance(ss, str) else None, text=text, icon=icon))
     out["daily"] = days
     return out
@@ -269,9 +271,9 @@ def fetch_search(q):
 
 def fetch_forecast(place, units="metric"):
     qs = {"latitude": place["lat"], "longitude": place["lon"],
-          "current": "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day",
+          "current": "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day,uv_index",
           "hourly": "temperature_2m,precipitation_probability,weather_code,is_day",
-          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max",
           "timezone": "auto", "forecast_days": 7, "forecast_hours": 24}
     if units == "imperial":
         qs.update(temperature_unit="fahrenheit", wind_speed_unit="mph")
@@ -286,7 +288,7 @@ class Weather:
     """Estado da previsão. Tudo roda na fila de disco (uma thread): sem locks. Os relógios e os acessos à rede
     são injetáveis (testes sem rede)."""
 
-    def __init__(self, base, cfg=None, clock=time.time, search_fn=None, forecast_fn=None, backup_fn=None):
+    def __init__(self, base, cfg=None, clock=time.time, search_fn=None, forecast_fn=None, backup_fn=None, air_fn=None):
         self.path = Path(base) / "weather.json"
         self.cfg = cfg if isinstance(cfg, dict) else dict(DEFAULT_CFG)
         self.clock = clock
@@ -294,6 +296,10 @@ class Weather:
         self.forecast_fn = forecast_fn or fetch_forecast
         # reserva (wttr.in): só liga sozinha com o acesso real à rede; testes que injetam forecast_fn não saem da máquina
         self.backup_fn = backup_fn if backup_fn is not None else (fetch_wttr if forecast_fn is None else None)
+        # qualidade do ar: como a reserva, só liga sozinha com acesso real à rede
+        self.air_fn = air_fn if air_fn is not None else ((lambda p: airmod.fetch_air(p, _http_json)) if forecast_fn is None else None)
+        self.air = None             # airmod.parse_air() da última resposta boa
+        self.air_at = None
         self.data = None            # parse_forecast() da última resposta boa
         self.updated_at = None      # epoch dessa resposta
         self.stale = False          # a última tentativa falhou: a previsão é a anterior
@@ -336,10 +342,13 @@ class Weather:
         if raw["place"] != self.place or raw.get("units") != self.units:
             return  # outra cidade/unidade no config.json: a previsão guardada não vale
         self.data, self.updated_at = raw["data"], float(raw["updated_at"])
+        if isinstance(raw.get("air"), dict) and isinstance(raw.get("air_at"), (int, float)):
+            self.air, self.air_at = raw["air"], float(raw["air_at"])
 
     def _save(self):
         tmp = self.path.with_name("weather.json.tmp")
-        tmp.write_text(json.dumps({"v": 1, "place": self.place, "units": self.units, "updated_at": self.updated_at, "data": self.data},
+        tmp.write_text(json.dumps({"v": 1, "place": self.place, "units": self.units, "updated_at": self.updated_at, "data": self.data,
+                                   "air": self.air, "air_at": self.air_at},
                                   ensure_ascii=False), encoding="utf-8")
         os.replace(tmp, self.path)
 
@@ -354,6 +363,9 @@ class Weather:
             out.update(self.data)
             out["updated_at"] = self.updated_at
             out["stale"] = bool(self.stale)
+            if self.air:
+                out["air"] = dict(self.air, at=self.air_at)
+            out["moon"] = airmod.moon()
         else:
             out["pending"] = True   # cidade escolhida, ainda sem previsão (primeira busca ou sem internet)
             out["stale"] = bool(self.stale)
@@ -390,6 +402,11 @@ class Weather:
                 self.last_ok, self.stale = False, True
                 return self.state() != before
         self.data, self.updated_at, self.last_ok, self.stale = data, self.clock(), True, False
+        if self.air_fn:   # falha do ar não derruba a previsão: mantém o último valor (com a hora dele em air.at)
+            try:
+                self.air, self.air_at = airmod.parse_air(self.air_fn(p)), self.clock()
+            except Exception as e:  # noqa: BLE001
+                log.warning("qualidade do ar: erro (%s)", type(e).__name__)
         try:
             self._save()
         except OSError as e:
@@ -425,7 +442,7 @@ class Weather:
         """Troca a cidade em memória (o servidor grava no config.json) e descarta a previsão da cidade anterior."""
         place = clean_place(place)
         self.cfg["place"] = place
-        self.data = self.updated_at = None
+        self.data = self.updated_at = self.air = self.air_at = None
         self.stale, self.last_try, self.last_ok = False, 0.0, False
         try:
             if self.path.exists():
