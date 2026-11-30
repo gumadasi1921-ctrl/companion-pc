@@ -94,6 +94,10 @@ import pair
 import pc_info
 import steam_dl
 import battery
+import claude_perm
+import claude_hook
+import claude_sessions
+import claude_quota
 import recap
 import watchers
 import pomodoro
@@ -750,7 +754,7 @@ def work_csv(offset):
 # config.json editado pelo painel do PC: um conjunto fechado de opções
 # --------------------------------------------------------------------------
 CONFIG_EDITABLE = {"upload_dir", "downloads_dir", "allow_power", "shutdown_delay_s", "notif_ignore", "shortcuts",
-                   "idle_min", "export_watch", "misplaced_min", "unident_notice", "important", "backup_dir", "trello", "pc_name", "allowed_origins", "remote_base", "repo_dir", "agenda", "monday"}
+                   "idle_min", "export_watch", "misplaced_min", "unident_notice", "important", "backup_dir", "trello", "pc_name", "allowed_origins", "remote_base", "repo_dir", "agenda", "monday", "claude"}
 CONFIG_RESTART = {"upload_dir", "downloads_dir"}  # lidas só na abertura do servidor
 SHORTCUT_ID = re.compile(r"^[a-z0-9_-]{1,40}$")
 _CTRL = re.compile(r"[\x00-\x1f\x7f]")
@@ -814,6 +818,8 @@ def clean_config_value(key, v):
         return alerts.clean_unident(v)
     if key == "important":
         return alerts.clean_important(v)
+    if key == "claude":   # Claude Code pelo celular: tudo desligado por padrão
+        return claude_perm.clean_cfg(v, CFG.get("claude") if isinstance(CFG.get("claude"), dict) else None)
     if key == "trello":   # key/token em branco = mantém os já salvos; nunca voltam ao painel nem ao celular
         return trello.clean_cfg(v, CFG.get("trello") if isinstance(CFG.get("trello"), dict) else {})
     if key == "monday":   # token em branco = mantém o salvo; nunca volta ao painel nem ao celular
@@ -886,6 +892,8 @@ def config_save(changes):
         TRELLO.invalidate()    # filtro/listas novos: relê na próxima volta
     if "monday" in changed and (old_monday.get("token") != clean["monday"].get("token") or old_monday.get("boards") != clean["monday"].get("boards")):
         MONDAY.reset()     # token ou quadros novos: tenta de novo e esquece a leitura anterior (o histórico de Aprovar fica)
+    if "claude" in changed and LOOP[0]:
+        asyncio.run_coroutine_threadsafe(claude_send(force=True), LOOP[0])
     if set(changed) & {"shortcuts", "allow_power", "pc_name"} and LOOP[0]:
         asyncio.run_coroutine_threadsafe(push_welcome(), LOOP[0])
     log.info("config.json: alterado pelo painel (%s)", ", ".join(changed))
@@ -898,7 +906,7 @@ def config_get():
     fallback = {"upload_dir": DEFAULT_CFG["upload_dir"], "downloads_dir": DEFAULT_CFG["downloads_dir"],
                 "allow_power": DEFAULT_CFG["allow_power"], "shutdown_delay_s": DEFAULT_CFG["shutdown_delay_s"],
                 "notif_ignore": [], "shortcuts": [], "idle_min": 5,
-                "export_watch": {"folders": [], "on": True}, "misplaced_min": alerts.DEFAULT_MISPLACED_MIN, "unident_notice": dict(alerts.UNIDENT_DEFAULT), "important": alerts.important_cfg(None), "backup_dir": "", "trello": {}, "pc_name": "", "allowed_origins": [], "remote_base": "", "repo_dir": "", "agenda": {}, "monday": {}}
+                "export_watch": {"folders": [], "on": True}, "misplaced_min": alerts.DEFAULT_MISPLACED_MIN, "unident_notice": dict(alerts.UNIDENT_DEFAULT), "important": alerts.important_cfg(None), "backup_dir": "", "trello": {}, "pc_name": "", "allowed_origins": [], "remote_base": "", "repo_dir": "", "agenda": {}, "monday": {}, "claude": {}}
     out = {}
     for k in CONFIG_EDITABLE:
         v = CFG.get(k)
@@ -909,6 +917,7 @@ def config_get():
     out["agenda"] = AGENDA.status()    # idem: só "tem URL?" e o estado
     mc = CFG.get("monday") if isinstance(CFG.get("monday"), dict) else {}
     out["monday"] = {**MONDAY.status(), "boards_cfg": json.loads(json.dumps(mc.get("boards") or []))}   # sem token
+    out["claude"] = claude_panel_status()
     out["trello"] = {**TRELLO.status(), "cfg": TRELLO.cfg_view()}    # só "tem key/token?", o estado e o filtro: as credenciais nunca saem do config.json
     out["net"] = {"ip": lan_ip(), "port": WEB["port"],
                   "mode": "só cabo (127.0.0.1)" if WEB["host"] in ("127.0.0.1", "localhost") else "rede local + cabo"}
@@ -1070,6 +1079,9 @@ PANEL_WS = {   # nome -> função(params dict); as de gravação rodam na fila d
     "work_mlink_restore": lambda p: PANEL_OPS["work_mlink_restore"](_need(p, "entries", list)),
     "monday_items": lambda p: PANEL_OPS["monday_items"](),
     "monday_test": lambda p: monday_test(p),
+    "claude_hook_status": lambda p: claude_hook_op("status"),
+    "claude_hook_install": lambda p: claude_hook_op("install"),
+    "claude_hook_remove": lambda p: claude_hook_op("remove"),
     "monday_boards": lambda p: monday_boards(p),
     "work_add_root": lambda p: PANEL_OPS["work_add_root"](_need(p, "folder", str)),
     "work_remove_root": lambda p: PANEL_OPS["work_remove_root"](_need(p, "folder", str)),
@@ -1230,6 +1242,9 @@ ASYNC_ACTIONS = {
     "audio.cycle": lambda p: output_action(cycle=True),
     "steam.get": lambda p: steam_get(),
     "battery.get": lambda p: battery_get(),
+    "claude.get": lambda p: claude_get(),
+    "claude.answer": lambda p: claude_answer(p),
+    "claude.quota": lambda p: claude_quota_get(p),
     "recap.get": lambda p: recap_get(p),
     "audio.profiles": lambda p: AUDIO_PROFILES.list(),
     "audio.profile_save": lambda p: profile_save(p),
@@ -1475,7 +1490,7 @@ def welcome_payload():
         "features": {"media": pc_info.HAS_MEDIA, "volume": pc_info.HAS_VOLUME, "mixer": pc_info.HAS_VOLUME,
                      "screen": True, "clipboard": True, "files": True, "deck": True,
                      "mic": pc_info.HAS_VOLUME, "timer": True, "deck_auto": True, "macro": True,
-                     "library": True, "ping": True, "notif": True, "fps": True, "work": True, "pomo": True, "cowork": True, "trello": True, "monday": True, "reminders": True, "agenda": True, "devbk": True, "noise": True, "battery": True, "recap": True,
+                     "library": True, "ping": True, "notif": True, "fps": True, "work": True, "pomo": True, "cowork": True, "trello": True, "monday": True, "reminders": True, "agenda": True, "devbk": True, "noise": True, "battery": True, "recap": True, "claude": True,
                      "dota": True},
     }
 
@@ -1586,6 +1601,7 @@ async def session(ws, peer, kind, xff=None):
         await steam_send(STEAMDL.state(), only=ws)
     if BATTERY.polled:
         await battery_send(only=ws)
+    await claude_send(only=ws, force=True)
     await work_stream_send(only=ws)
     await linkask_send(only=ws)
     for ev in IMPQ.pending_events():     # Importante ainda sem toque: quem conecta depois recebe
@@ -1643,6 +1659,7 @@ sent_art: dict = {}
 QUIET_ACTIONS = {"alert.ack", "alert_test_sound", "work.link_pick", "work.link_none", "work.link_later", "work.link_undo", "devbk.save", "devbk.info", "devbk.get", "devbk_list", "devbk_delete", "games.history", "games.library", "notif.sub", "mouse.move", "mouse.scroll", "key.text", "clip.set", "clip.get", "file.chunk",
                  "screen.shot", "mixer.get", "audio.profiles", "audio.profile_save", "audio.profile_apply", "audio.profile_delete",  # nome do perfil
                  "steam.get",  # consultada a cada abertura da tela Jogos
+                 "claude.get", "claude.answer", "claude.quota", "claude_hook_status", "claude_hook_install", "claude_hook_remove",
                  "battery.get",  # nome do fone/mouse que o Windows informa
                  "recap.get",  # nomes de cliente/job do mês
                  "deck.get", "deck.save",  # deck.save: textos/macros dos botões
@@ -2862,6 +2879,141 @@ async def battery_loop():
         await asyncio.sleep(60)
 
 
+# ---- Claude Code pelo celular: permissões (hook), sessões abertas e cota. Tudo desligado por padrão (Ajustes › Claude) ----
+CLAUDE_BROKER = claude_perm.Broker(lambda: CFG.get("claude"), lambda: bool(clients), work.idle_seconds,
+                                   notify=lambda: claude_notify())
+CLAUDE_HOOK = claude_perm.HookServer(CLAUDE_BROKER, port=int(os.environ.get("COMPANION_CLAUDE_PORT", claude_perm.DEFAULT_PORT)))
+CLAUDE_SESS = claude_sessions.Sessions()
+CLAUDE_QUOTA = claude_quota.Quota(BASE, lambda: CFG.get("claude"))
+CLAUDE_SCAN = {"data": None, "at": 0.0}
+CLAUDE_LAST = [None]
+CLAUDE_TASKS = set()
+
+
+def claude_cfg():
+    return claude_perm.cfg_of(CFG.get("claude"))
+
+
+def claude_state():
+    c = claude_cfg()
+    if not c["on"]:
+        return {"on": False}
+    sc = CLAUDE_SCAN["data"] or {"available": None, "items": []}
+    items = [{**s, "pending": CLAUDE_BROKER.count_for(s["id"])} for s in sc.get("items", [])]
+    return {"on": True, "perm_on": c["perm_on"], "away_only": c["away_only"], "quota_on": c["quota_on"],
+            "pending": CLAUDE_BROKER.public(), "sessions": items, "sessions_ok": sc.get("available"),
+            "quota": CLAUDE_QUOTA.state() if c["quota_on"] else {"state": "off", "windows": []}, "now": time.time()}
+
+
+def _claude_sig(d):
+    """Mudou de verdade? (contagem regressiva e relógio não contam)"""
+    return json.dumps({**d, "now": 0, "pending": [{k: v for k, v in p.items() if k != "ends_in"} for p in d.get("pending", [])],
+                       "quota": {**d.get("quota", {}), "now": 0}}, sort_keys=True, default=str)
+
+
+async def claude_send(only=None, force=False):
+    d = claude_state()
+    sig = _claude_sig(d)
+    if not force and only is None and sig == CLAUDE_LAST[0]:
+        return
+    if only is None:
+        CLAUDE_LAST[0] = sig
+    msg = json.dumps({"t": "claude", "d": d}, ensure_ascii=False)
+    for ws in ([only] if only else list(clients)):
+        try:
+            await ws.send(msg)
+        except ConnectionClosed:
+            clients.discard(ws)
+
+
+def claude_notify():
+    """O broker mudou (pedido novo, respondido, retirado, vencido): empurra para os celulares."""
+    try:
+        t = asyncio.get_running_loop().create_task(claude_send())
+    except RuntimeError:
+        return
+    CLAUDE_TASKS.add(t)
+    t.add_done_callback(CLAUDE_TASKS.discard)
+
+
+async def claude_scan():
+    CLAUDE_SCAN["data"] = await asyncio.to_thread(CLAUDE_SESS.scan)
+    CLAUDE_SCAN["at"] = time.monotonic()
+
+
+async def claude_get():
+    if claude_cfg()["on"] and time.monotonic() - CLAUDE_SCAN["at"] > 10:
+        await claude_scan()
+    return {"d": claude_state()}
+
+
+def claude_answer(p):
+    pid, allow = p.get("id"), p.get("allow")
+    if not isinstance(pid, str) or not isinstance(allow, bool):
+        raise ValueError("pedido inválido")
+    ok = CLAUDE_BROKER.answer(pid, allow)
+    log.info("permissão do Claude Code: %s", ("permitida" if allow else "negada") if ok else "pedido já encerrado")   # sem comando/arquivo
+    return {"ok": ok}
+
+
+async def claude_quota_get(p):
+    """O widget de cota está na tela: liga a consulta (a cada 5 min) e devolve o que há; manual ≥ 60 s entre consultas."""
+    CLAUDE_QUOTA.seen()
+    if claude_cfg()["quota_on"] and isinstance(p, dict) and p.get("refresh") is True:
+        await asyncio.to_thread(CLAUDE_QUOTA.refresh, True)
+        await claude_send()
+    return {"d": claude_state()}
+
+
+def claude_hook_op(kind):
+    c = claude_cfg()
+    path = claude_hook.default_path()
+    if kind == "install":
+        st = claude_hook.install(path, CLAUDE_HOOK.port, c["timeout_s"])
+        log.info("hook do Claude Code instalado")
+    elif kind == "remove":
+        st = claude_hook.remove(path)
+        log.info("hook do Claude Code removido")
+    else:
+        st = claude_hook.status(path, CLAUDE_HOOK.port, c["timeout_s"])
+    return {**st, "port": CLAUDE_HOOK.port, "listening": bool(CLAUDE_HOOK.server), "file": "~/.claude/settings.json"}
+
+
+def claude_panel_status():
+    c = claude_cfg()
+    try:
+        hk = claude_hook_op("status")
+    except Exception:  # noqa: BLE001
+        hk = {"error": "não consegui ler o settings.json"}
+    return {**c, "hook": hk, "quota": CLAUDE_QUOTA.state()}
+
+
+async def claude_hook_main():
+    try:
+        await CLAUDE_HOOK.start()
+    except OSError as e:
+        log.warning("hook do Claude Code: não consegui escutar em 127.0.0.1:%s (%s)", CLAUDE_HOOK.port, type(e).__name__)
+        return
+    log.info("hook do Claude Code: ouvindo em 127.0.0.1:%s", CLAUDE_HOOK.port)
+    await asyncio.Event().wait()
+
+
+async def claude_loop():
+    """Sessões a cada 30 s e cota (só com widget na tela) — só com a chave ligada e aparelho conectado."""
+    while True:
+        try:
+            c = claude_cfg()
+            if c["on"] and clients:
+                if time.monotonic() - CLAUDE_SCAN["at"] >= 30:
+                    await claude_scan()
+                if CLAUDE_QUOTA.due():
+                    await asyncio.to_thread(CLAUDE_QUOTA.refresh)
+                await claude_send()
+        except Exception as e:  # noqa: BLE001
+            log.warning("claude_loop: %s", type(e).__name__)
+        await asyncio.sleep(5)
+
+
 async def now_loop():
     while True:
         try:
@@ -3137,6 +3289,8 @@ async def main():
     spawn("weather", weather_loop)
     spawn("steam", steam_loop)
     spawn("battery", battery_loop)
+    spawn("claude_hook", claude_hook_main)
+    spawn("claude", claude_loop)
     spawn("work", work_loop)
     spawn("noise", noise_loop)
     spawn("backup", backup_loop)
