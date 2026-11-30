@@ -2427,6 +2427,28 @@ html.lm-still .home.editing .hw:not(.hw-slot) { animation: none; outline: 2px da
 button.cal-mt { display: block; position: relative; padding: 0; background: none; border: 0; color: inherit; font: inherit; font-size: 12px; font-weight: 700; line-height: 14px; text-align: left; text-transform: capitalize; cursor: pointer; }
 button.cal-mt::after { content: ""; position: absolute; left: 0; right: 0; top: -15px; bottom: -15px; }
 .cal-mini { touch-action: pan-y; }
+
+/* Tempo e foco (widgets novos) */
+.tf-b { gap: 6px; } .tf-emp { color: var(--p3t); font-size: 13px; line-height: 1.35; padding: 4px 0; }
+.tf-rows { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .tf-rows.tf-G { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.tf-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n t" "d t"; align-items: center; column-gap: 8px; min-width: 0; padding: 3px 0; }
+.tf-r .tf-n { grid-area: n; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tf-r .tf-d { grid-area: d; font-size: 11px; color: var(--p3t); }
+.tf-r .tf-t { grid-area: t; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.tf-rows.tf-P .tf-r:first-child .tf-t { font-size: 28px; } .tf-rows.tf-L { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .tf-r.col { grid-template-columns: minmax(0, 1fr); grid-template-areas: "n" "t" "d"; row-gap: 2px; }
+.tf-prog { display: flex; flex-direction: column; gap: 8px; } .tf-pr { display: grid; grid-template-columns: 56px auto minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; } .tf-pr b { font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
+.tf-prog.tf-L { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .tf-prog.tf-L .tf-pr { grid-template-columns: minmax(0, 1fr); gap: 4px; } .tf-prog.tf-L .tf-pr b { text-align: left; font-size: 20px; }
+.tf-rings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1 1 0; min-height: 0; } .tf-ring { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 0; font-size: 12px; color: var(--p2); } .tf-ring .hring { width: min(100%, 92px); height: auto; }
+.tf-cd b { font-size: 40px; } .tf-cdn { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .tf-chips.tf-L { grid-template-columns: repeat(4, 1fr); } .tf-bt { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; }
+.tf-big b { font-size: 34px; font-variant-numeric: tabular-nums; } .tf-btns { display: flex; gap: 8px; flex-wrap: wrap; } .tf-btns .tf-bt { flex: 1 1 0; min-width: 0; }
+.tf-laps { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--p2); } .tf-lap { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; font-variant-numeric: tabular-nums; } .tf-lap b { color: var(--text, inherit); }
+.tf-hist { display: flex; align-items: flex-end; gap: 4px; flex: 1 1 0; min-height: 36px; min-width: 0; } .tf-hc { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; } .tf-hc i { display: block; width: 100%; border-radius: 3px; background: var(--accent-fill, var(--p)); opacity: .5; } .tf-hc.now i { opacity: 1; } .tf-hc em { font-style: normal; font-size: 10px; color: var(--p3t); }
+.tf-hl, .tf-hg { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 12px; align-items: stretch; flex: 1 1 0; min-height: 0; } .tf-hs { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tf-2c { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; flex: 1 1 0; min-height: 0; }
+.tf-sun, .tf-mn { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .tf-sr { display: flex; gap: 14px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; } .tf-sr span { display: inline-flex; align-items: center; gap: 4px; } .tf-sr svg { width: 18px; height: 18px; }
+.tf-mn { align-items: center; text-align: center; } .tf-moon { width: min(100%, 64px); height: auto; } .tf-mo-d { fill: var(--surface-3, var(--p4)); } .tf-mo-l { fill: var(--text, #ddd); }
+.tf-aqi { color: var(--tone); } .tf-pols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; } .tf-pol { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; color: var(--p2); } .tf-pol b { color: var(--text, inherit); font-variant-numeric: tabular-nums; } .tf-foot { color: var(--p3t); }
+.cal-l.only .cal-mini, .cal-gg.only .cal-mini { width: 100%; max-width: none; flex: 1 1 auto; } .cal-gg.only .cal-mm, .cal-l.only .cal-mm { grid-auto-rows: 1fr; flex: 1 1 auto; }
 .cl-note { margin: 0; font-size: 12px; line-height: 16px; color: var(--p3t); }
 @container (min-width: 600px) {
   .cl { flex-direction: row; align-items: stretch; height: 100%; min-height: 0; gap: 16px; }
@@ -2911,6 +2933,7 @@ html.lm-still .rc-stage { animation: none; }
         <div class="card">
           <button class="set st-row" data-view="widgets" data-st-v=""><i class="st-ic" style="--ic:#30D158"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-layout-grid"/></svg></i><span class="st-t">Widgets do Início</span><span class="st-v"></span></button>
           <button class="set st-row" data-go="wx" data-st-v="wx"><i class="st-ic" style="--ic:#64D2FF"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-cloud-sun"/></svg></i><span class="st-t">Tempo</span><span class="st-v"></span></button>
+          <button class="set st-row" data-go="tf" data-st-v="tf"><i class="st-ic" style="--ic:#FF9F0A"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-hourglass"/></svg></i><span class="st-t">Tempo e foco</span><span class="st-v"></span></button>
         </div>
         <h2>Quando ficar parado</h2>
         <div class="card">
@@ -2921,6 +2944,19 @@ html.lm-still .rc-stage { animation: none; }
         <div class="card">
           <div class="set"><label>Abrir a tela Dota ao iniciar o jogo<small>Quando o Dota abre no PC, o app vai para a tela Dota (dá para voltar)</small></label><button class="switch" id="sw-dotaopen" aria-label="Abrir a tela Dota ao iniciar o jogo"></button></div>
         </div>
+      </div>
+      <div class="st-pg" data-pg="tf" data-title="Tempo e foco" data-parent="home">
+        <h2>Relógios mundiais</h2>
+        <div class="card"><div id="tf-wc-list"></div>
+          <div class="set"><label>Adicionar cidade<small>Hora pelo fuso da cidade (até 6)</small></label><select id="tf-city" class="sel" aria-label="Cidade"></select><button class="btn sm" id="tf-add">Adicionar</button></div></div>
+        <h2>Contagem regressiva</h2>
+        <div class="card">
+          <div class="set"><label>Nome<small>Aparece no widget</small></label><input class="fi" id="tf-cd-name" type="text" maxlength="30" placeholder="Ex.: Viagem" aria-label="Nome da contagem" autocomplete="off"></div>
+          <div class="set"><label>Data</label><input class="fi" id="tf-cd-date" type="date" aria-label="Data da contagem"></div>
+          <div class="set"><label>Contagem</label><button class="btn sm" id="tf-cd-clear">Limpar</button><button class="btn sm primary" id="tf-cd-save">Salvar</button></div>
+        </div>
+        <h2>Calendário</h2>
+        <div class="card"><div class="set"><label>Mostrar só o mês<small>Nos tamanhos L e G do widget Calendário: só o mini-mês, com hoje destacado</small></label><button class="switch" id="sw-calonly" aria-label="Calendário só com o mês"></button></div></div>
       </div>
       <div class="st-pg" data-pg="wx" data-title="Tempo" data-parent="home">
         <h2 id="wx-set-h">Previsão do tempo</h2>
@@ -3589,7 +3625,7 @@ const HG = (() => {
 /* HG:end */
 /* KEYS:begin */
 // Lista fechada do estado do aparelho: UMA fonte para o backup no PC (BK) e para a exportação/importação completa (PCL2, FULL). Espelha devbackup.KEYS (teste confere).
-const DEVKEYS = Object.freeze(["pchome", "pcauto", "theme", "variant", "mode", "accent", "crt", "home", "homepg", "tab", "views", "nav", "layouts", "mascot", "alerts", "snd", "vib", "wake", "dock", "idleMode", "land", "sens", "scrFast", "micFab", "micfab", "lumepos", "dotaOpen", "deckAuto", "pcnotif", "wmode", "tkmode", "liqLight"]);
+const DEVKEYS = Object.freeze(["pchome", "pcauto", "theme", "variant", "mode", "accent", "crt", "home", "homepg", "tab", "views", "nav", "layouts", "mascot", "alerts", "snd", "vib", "wake", "dock", "idleMode", "land", "sens", "scrFast", "micFab", "micfab", "lumepos", "dotaOpen", "deckAuto", "pcnotif", "wmode", "tkmode", "liqLight", "wclocks", "cdown", "calOnly"]);
 /* KEYS:end */
 /* LAY:begin */
 function makeLayouts(store, rid, now, defaults) {
@@ -3765,7 +3801,7 @@ function makeFull(store, KEYS, lay, defaults, now) {
   const isObj = (o) => o && typeof o === "object" && !Array.isArray(o);
   const SHARED = KEYS.filter((k) => !EXCLUDE.includes(k));
   const G0 = [
-    { id: "home", label: "Início", keys: ["home", "homepg"] },
+    { id: "home", label: "Início", keys: ["home", "homepg", "wclocks", "cdown", "calOnly"] },
     { id: "menu", label: "Menu", keys: ["nav"] },
     { id: "look", label: "Aparência", keys: ["theme", "variant", "mode", "accent", "crt", "liqLight"] },
     { id: "idle", label: "Tela de espera", keys: ["idleMode", "dock", "wake", "land"] },
@@ -3774,7 +3810,7 @@ function makeFull(store, KEYS, lay, defaults, now) {
   const used = new Set(G0.flatMap((g) => g.keys));
   const GROUPS = G0.map((g) => ({ ...g, keys: g.keys.filter((k) => SHARED.includes(k)) })).filter((g) => g.keys.length)
     .concat([{ id: "other", label: "Outros", keys: SHARED.filter((k) => !used.has(k)) }]);   // chave nova da lista cai em Outros
-  const BOOL = ["snd", "vib", "wake", "liqLight", "micFab", "dotaOpen", "deckAuto", "pcnotif", "scrFast", "land"];
+  const BOOL = ["snd", "vib", "wake", "liqLight", "micFab", "dotaOpen", "deckAuto", "pcnotif", "scrFast", "land", "calOnly"];
   const AL_B = ["net", "download", "export", "misplaced", "trello", "monday", "gpu", "cpu", "ram", "impGeneric", "impOutside", "impLink", "impUnident", "impBattery"], AL_V = ["gpuV", "cpuV", "ramV"];
   const unit = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
   const posMap = (v) => {
@@ -3805,6 +3841,8 @@ function makeFull(store, KEYS, lay, defaults, now) {
         return o;
       }
       case "mascot": return mascotLite(v);
+      case "wclocks": return Array.isArray(v) ? v.filter((c) => c && typeof c.n === "string" && c.n.length <= 40 && typeof c.tz === "string" && c.tz.length <= 60 && /^[A-Za-z_]+(\/[A-Za-z_+\-0-9]+){0,2}$/.test(c.tz)).slice(0, 6).map((c) => ({ n: c.n, tz: c.tz })) : undefined;
+      case "cdown": return isObj(v) && typeof v.name === "string" && v.name.length >= 1 && v.name.length <= 30 && /^\d{4}-\d{2}-\d{2}$/.test(v.date || "") ? { name: v.name, date: v.date } : undefined;
       default: return lay.validOne(k, v);
     }
   }
@@ -4034,7 +4072,7 @@ function autoNotice() {   // depois da troca automática: "Conectado em Casa" (u
   if (tab) store.set("tab", tab[1]);
   if (m || tab) history.replaceState(null, "", location.pathname);
 })();
-const prefs = { pcauto: store.get("pcauto", true), micFab: store.get("micFab", true), dotaOpen: store.get("dotaOpen", true), snd: store.get("snd", true), wake: store.get("wake", true), vib: store.get("vib", true), sens: store.get("sens", 1.8), tab: store.get("tab", "inicio") };
+const prefs = { calOnly: store.get("calOnly", false), pcauto: store.get("pcauto", true), micFab: store.get("micFab", true), dotaOpen: store.get("dotaOpen", true), snd: store.get("snd", true), wake: store.get("wake", true), vib: store.get("vib", true), sens: store.get("sens", 1.8), tab: store.get("tab", "inicio") };
 
 // ---------------------------------------------------------------- formatação
 const fmtBytes = (n, rate) => {
@@ -4380,6 +4418,7 @@ function onMsg(m) {
     }
     case "stats": state.stats = m.d; statsT = performance.now(); renderStats(); break;
     case "pomo": pomoSet(m.d); break;
+    case "timers": tmSet(m.d); break;
     case "noise": nzSet(m.d); break;
     case "cowork": cwSet(m.d); break;
     case "workstream": lumeWork(m.d); break;
@@ -4399,6 +4438,7 @@ function onMsg(m) {
     case "gameart": state.gameart = { [m.id]: "data:image/jpeg;base64," + m.jpg }; renderGames(); break;
     case "event": lumeEvent(m, () => {
       if (m.kind === "pomo.done") { pomoDone(m); return; }
+      if (m.kind === "timer.done") { tmDone(m); return; }
       if (m.kind === "reminder") { remEvent(m); return; }
       if (m.kind === "agenda.soon") { agNotice(m); return; }
       if (m.kind === "work.autolink") { linkAutoNotice(m); return; }
@@ -4720,6 +4760,7 @@ function stVals() {
     pcname: PCL.active().name, pcs: PCL.active().name,
     look: prefs.theme === "fallout" ? "Fallout" : (prefs.theme === "liquid" ? "Líquido · " : "Moderno · ") + (modes[prefs.mode] || ""),
     nav: (navCfg().order.length - navCfg().hidden.length) + " na barra", home: city, wx: city,
+    tf: (() => { try { const n = tfWc().length; return n ? n + (n === 1 ? " cidade" : " cidades") : ""; } catch { return ""; } })(),
     alerts: al + " alertas ligados", al: al + " ligados", lume,
     pomo: pm.d ? "Foco " + pm.d.config.focus_min + " min" : "", work: pm.d ? "Foco " + pm.d.config.focus_min + " min" : "",
     device: innerWidth + "×" + innerHeight,
@@ -7308,6 +7349,7 @@ Object.assign(HOME_W, {
     html(z) {
       if (z === "P") return '<div class="pq cal-p" data-clip data-k="p"></div>';
       if (z === "A") return '<div class="cal-a"><div class="cal-hd" data-k="hd"></div><div class="cal-list" data-k="list" data-calfit></div></div>';
+      if (prefs.calOnly) return `<div class="${z === "L" ? "cal-l" : "cal-gg"} only"><div class="cal-mini" data-k="mini"></div></div>`;
       return `<div class="${z === "L" ? "cal-l" : "cal-gg"}"><div class="cal-mini" data-k="mini"></div><div class="cal-list" data-k="list" data-calfit></div></div>`;
     },
     ready: () => !!ag.d,
@@ -7322,6 +7364,242 @@ Object.assign(HOME_W, {
     },
   },
 });
+/* TF:begin */
+// ---- Tempo e foco: funções puras (sem DOM; testes: node tests/test_timewidgets.js)
+const TF_CITIES = [["São Paulo", "America/Sao_Paulo"], ["Manaus", "America/Manaus"], ["Lisboa", "Europe/Lisbon"], ["Londres", "Europe/London"], ["Paris", "Europe/Paris"], ["Berlim", "Europe/Berlin"], ["Madri", "Europe/Madrid"], ["Roma", "Europe/Rome"], ["Moscou", "Europe/Moscow"], ["Istambul", "Europe/Istanbul"], ["Dubai", "Asia/Dubai"], ["Mumbai", "Asia/Kolkata"], ["Bangkok", "Asia/Bangkok"], ["Xangai", "Asia/Shanghai"], ["Seul", "Asia/Seoul"], ["Tóquio", "Asia/Tokyo"], ["Sydney", "Australia/Sydney"], ["Auckland", "Pacific/Auckland"], ["Honolulu", "Pacific/Honolulu"], ["Los Angeles", "America/Los_Angeles"], ["Denver", "America/Denver"], ["Chicago", "America/Chicago"], ["Nova York", "America/New_York"], ["Toronto", "America/Toronto"], ["Cidade do México", "America/Mexico_City"], ["Bogotá", "America/Bogota"], ["Buenos Aires", "America/Argentina/Buenos_Aires"], ["Santiago", "America/Santiago"], ["Cairo", "Africa/Cairo"], ["Joanesburgo", "Africa/Johannesburg"]];
+const tfPad = (n) => String(n).padStart(2, "0");
+function tfTzOk(tz) { try { new Intl.DateTimeFormat("pt-BR", { timeZone: tz }); return typeof tz === "string" && tz.length <= 60; } catch { return false; } }
+// hora de um fuso (Intl) e a diferença de dia em relação ao dia do aparelho: {hm, day -1|0|1, date}
+function tfClock(ms, tz) {
+  const f = (z) => { const o = {}; for (const p of new Intl.DateTimeFormat("en-GB", { timeZone: z, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(ms))) o[p.type] = p.type === "literal" ? p.value : +p.value; return o; };
+  const a = f(tz), b = new Date(ms), mine = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()), theirs = Date.UTC(a.year, a.month - 1, a.day);
+  const dd = Math.round((theirs - mine) / 86400000);
+  return { hm: tfPad(a.hour) + ":" + tfPad(a.minute), day: dd < 0 ? -1 : dd > 0 ? 1 : 0 };
+}
+// progresso do dia, semana (segunda a domingo), mês e ano, em fração 0..1, pelo relógio e calendário do aparelho
+function tfProgress(ms) {
+  const n = new Date(ms), y = n.getFullYear(), m = n.getMonth(), d = n.getDate(), dow = (n.getDay() + 6) % 7;
+  const fr = (a, b) => Math.max(0, Math.min(1, (ms - a.getTime()) / (b.getTime() - a.getTime())));
+  return { day: fr(new Date(y, m, d), new Date(y, m, d + 1)), week: fr(new Date(y, m, d - dow), new Date(y, m, d - dow + 7)), month: fr(new Date(y, m, 1), new Date(y, m + 1, 1)), year: fr(new Date(y, 0, 1), new Date(y + 1, 0, 1)) };
+}
+// contagem regressiva até o INÍCIO do dia "AAAA-MM-DD" (hora local do aparelho); null se a data não for válida
+function tfCountdown(ms, iso) {
+  const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!mt) return null;
+  const y = +mt[1], mo = +mt[2] - 1, d = +mt[3], t = new Date(y, mo, d);
+  if (t.getFullYear() !== y || t.getMonth() !== mo || t.getDate() !== d) return null;
+  const n = new Date(ms), today = new Date(n.getFullYear(), n.getMonth(), n.getDate()), days = Math.round((t - today) / 86400000), left = t.getTime() - ms;
+  const s = Math.max(0, Math.floor(left / 1000));
+  return { days, past: days < 0, today: days === 0, dd: Math.floor(s / 86400), hh: Math.floor(s / 3600) % 24, mm: Math.floor(s / 60) % 60 };
+}
+// hora "naiva" ("AAAA-MM-DDTHH:MM") -> segundos de um relógio UTC fictício (só serve para diferenças)
+function tfNaive(s) { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || ""); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 1000 : null; }
+// o Open-Meteo dá a hora no fuso da cidade sem informar o fuso: deslocamento = hora da leitura (múltiplo de 15 min) menos o instante real da busca
+function tfPlaceNow(curTime, updatedAt, nowS) {
+  const c = tfNaive(curTime); if (c == null || !Number.isFinite(updatedAt)) return null;
+  const off = Math.ceil((c - updatedAt) / 900) * 900;
+  return nowS + off;
+}
+const tfHm = (s) => { s = Math.max(0, Math.round(s / 60)); return s >= 60 ? Math.floor(s / 60) + " h " + tfPad(s % 60) + " min" : s + " min"; };
+// sol: {state: before|day|after, left_s (para o próximo evento), frac (0..1 do dia de sol)}; sem nascer/pôr = null
+function tfSun(rise, set, placeNow) {
+  const r = tfNaive(rise), s = tfNaive(set); if (r == null || s == null || placeNow == null || s <= r) return null;
+  if (placeNow < r) return { state: "before", left_s: r - placeNow, frac: 0 };
+  if (placeNow >= s) return { state: "after", left_s: 0, frac: 1 };
+  return { state: "day", left_s: s - placeNow, frac: (placeNow - r) / (s - r) };
+}
+const TF_UV = [[3, "Baixo"], [6, "Moderado"], [8, "Alto"], [11, "Muito alto"], [Infinity, "Extremo"]];
+const tfUv = (v) => (Number.isFinite(v) ? (TF_UV.find((x) => v < x[0]) || [])[1] : null);
+const TF_AQI_TONE = { "Boa": "var(--success, #30D158)", "Razoável": "#A7D640", "Moderada": "var(--warning, #FF9F0A)", "Ruim": "#FF6B3D", "Muito ruim": "var(--alert, #ff5a4f)", "Extremo": "#B5179E" };
+// lua: caminho da parte iluminada (círculo r=40 em 100x100) e se espelha (minguante, ou hemisfério sul)
+function tfMoon(phase, south) {
+  const k = Math.cos(2 * Math.PI * phase), rx = (40 * Math.abs(k)).toFixed(1);
+  return { d: `M50 10A40 40 0 0 1 50 90A${rx} 40 0 0 ${k > 0 ? 0 : 1} 50 10Z`, flip: (phase > 0.5) !== !!south };
+}
+const tfClk = (s, tenth) => { s = Math.max(0, s); const t = Math.floor(s * 10) / 10, h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = Math.floor(t % 60); return (h ? h + ":" + tfPad(m) : tfPad(m)) + ":" + tfPad(sec) + (tenth ? "," + Math.floor((t * 10) % 10) : ""); };
+/* TF:end */
+
+// ---- Tempo e foco: widgets do Início (timer e cronômetro vêm do servidor: o mesmo valor em todos os aparelhos, como o Pomodoro)
+const tm = { d: null, off: 0 };
+function tmSet(d) {
+  if (!d || typeof d !== "object" || !d.timer || !d.sw) return;
+  tm.d = d; tm.off = d.server_now - Date.now() / 1000; homeUpd("timer"); homeUpd("stopwatch");
+}
+const tmNow = () => Date.now() / 1000 + tm.off;
+const tmRem = () => { const t = tm.d.timer; return t.state === "running" ? Math.max(0, t.ends_at - tmNow()) : t.state === "idle" ? 0 : t.remaining_s; };
+const swEl = () => { const s = tm.d.sw; return s.running ? s.acc_s + Math.max(0, tmNow() - s.started_at) : s.acc_s; };
+function tmCall(a, p) { return send(a, p).then(tmSet).catch((e) => { if (e.message !== "offline") toast(e.message, "bad"); }); }
+function tmDone(m) {
+  try { snd("note"); } catch {}
+  if (prefs.vib && navigator.vibrate) try { navigator.vibrate([200, 100, 200, 100, 200]); } catch {}
+  undoToast(`Timer de ${Math.round((m.total_s || 0) / 60)} min acabou`, () => {}, "OK", null, 15000);
+}
+const tfWc = () => { const v = store.get("wclocks", []); return Array.isArray(v) ? v.filter((c) => c && typeof c.n === "string" && tfTzOk(c.tz)).slice(0, 6) : []; };
+const tfCd = () => { const v = store.get("cdown", null); return v && typeof v.name === "string" && tfCountdown(Date.now(), v.date) ? v : null; };
+const tfEmpty = (msg) => `<div class="tf-emp">${esc(msg)}</div>`;
+const tfDayTxt = (d) => (d < 0 ? "Ontem" : d > 0 ? "Amanhã" : "Hoje");
+const tfBar = (f, c) => `<div class="hbar"><i style="width:${(Math.max(0, Math.min(1, f)) * 100).toFixed(1)}%;--c:${c || "var(--accent-fill, var(--p))"}"></i></div>`;
+const tfBtn = (attr, label, cls = "", dis = false) => `<button class="btn tf-bt ${cls}" ${attr}${dis ? " disabled" : ""}>${label}</button>`;
+const tfWday = (iso) => "DSTQQSS"[new Date(iso + "T12:00:00").getDay()];
+
+Object.assign(HOME_W, {
+  worldclock: {
+    name: "Relógios mundiais", icon: "globe", sizes: "PALG", def: "A",
+    html(z) { return `<div class="hw-t"><span>Mundo</span><span></span></div><div class="pq tf-b tf-wc" data-clip data-k="b"></div>`; },
+    ready: () => true,
+    upd(el) {
+      const z = el.dataset.z, wc = tfWc(), now = Date.now(), n = { P: 2, A: 4, L: 4, G: 6 }[z];
+      if (!wc.length) return setHtml(hk(el, "b"), tfEmpty("Escolha cidades em Ajustes › Início e widgets › Tempo e foco"));
+      const r = wc.slice(0, n).map((c) => { const k = tfClock(now, c.tz); return `<div class="tf-r${z === "L" ? " col" : ""}"><span class="tf-n">${esc(c.n)}</span><b class="tf-t">${k.hm}</b><span class="tf-d">${tfDayTxt(k.day)}</span></div>`; }).join("");
+      setHtml(hk(el, "b"), `<div class="tf-rows tf-${z}">${r}</div>`);
+    },
+  },
+  progress: {
+    name: "Progresso do tempo", icon: "clock", sizes: "PALG", def: "A",
+    html(z) { return `<div class="hw-t"><span>Progresso</span><span></span></div><div class="pq tf-b" data-clip data-k="b"></div>`; },
+    ready: () => true,
+    upd(el) {
+      const z = el.dataset.z, p = tfProgress(Date.now()), L = [["Dia", p.day], ["Semana", p.week], ["Mês", p.month], ["Ano", p.year]], pc = (f) => Math.floor(f * 100);
+      if (z === "P") return setHtml(hk(el, "b"), `<div class="hmain"><b>${pc(p.day)}%</b><span>do dia</span></div>${tfBar(p.day)}<div class="hsub1">Semana ${pc(p.week)}% · Mês ${pc(p.month)}%</div>`);
+      if (z === "G") return setHtml(hk(el, "b"), `<div class="tf-rings">${L.map(([n, f]) => `<div class="tf-ring">${ringSvg(pc(f), "--accent", pc(f) + "%", "", n + " " + pc(f) + "%")}<span>${n}</span></div>`).join("")}</div>`);
+      setHtml(hk(el, "b"), `<div class="tf-prog tf-${z}">${L.map(([n, f]) => `<div class="tf-pr"><span>${n}</span><b>${pc(f)}%</b>${tfBar(f)}</div>`).join("")}</div>`);
+    },
+  },
+  countdown: {
+    name: "Contagem regressiva", icon: "flag", sizes: "PALG", def: "A",
+    html(z) { return `<div class="hw-t"><span>Contagem</span><span></span></div><div class="pq tf-b" data-clip data-k="b"></div>`; },
+    ready: () => true,
+    upd(el) {
+      const z = el.dataset.z, c = tfCd();
+      if (!c) return setHtml(hk(el, "b"), tfEmpty("Defina o nome e a data em Ajustes › Início e widgets › Tempo e foco"));
+      const k = tfCountdown(Date.now(), c.date), word = k.today ? "É hoje!" : k.past ? (-k.days === 1 ? "dia atrás" : "dias atrás") : k.days === 1 ? "dia" : "dias";
+      const big = k.today ? "Hoje" : Math.abs(k.days), dt = new Date(c.date + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+      const hm = !k.past && !k.today && z !== "P" ? `<div class="hsub1">${k.dd} d ${k.hh} h ${tfPad(k.mm)} min</div>` : "";
+      setHtml(hk(el, "b"), `<div class="hmain tf-cd"><b>${big}</b>${k.today ? "" : `<span>${word}</span>`}</div><div class="tf-cdn">${esc(c.name)}</div>${z === "P" ? "" : `<div class="hsub1">${esc(dt)}</div>`}${z === "G" || z === "L" ? hm : ""}`);
+    },
+  },
+  timer: {
+    name: "Timer rápido", icon: "hourglass", sizes: "PALG", def: "A",
+    html(z) { return `<div class="hw-t"><span>Timer</span><span data-k="st"></span></div><div class="pq tf-b" data-clip data-k="b"></div>`; },
+    ready: () => !!tm.d,
+    upd(el) {
+      const z = el.dataset.z, t = tm.d.timer, rem = tmRem(), chips = [5, 10, 15, 25].map((m) => tfBtn(`data-tm="start" data-min="${m}"`, m + " min")).join("");
+      setText(hk(el, "st"), { running: "rodando", paused: "pausado", done: "acabou", idle: "" }[t.state]);
+      const box = hk(el, "b");
+      if (t.state === "idle") return setHtml(box, `<div class="tf-chips tf-${z}">${chips}</div>`);
+      const main = t.state === "running" ? tfBtn('data-tm="pause"', ic("pause") + "<span>Pausar</span>", "primary") : t.state === "paused" ? tfBtn('data-tm="resume"', ic("play") + "<span>Continuar</span>", "primary") : "";
+      const sig = z + "|" + t.state;   // só refaz o HTML quando a estrutura muda: a cada segundo mexe só no texto e na barra (um toque nunca cai num botão recriado)
+      if (box._sig !== sig || !box.querySelector("[data-tf-rem]")) {
+        box._sig = sig; box._h = null;
+        box.innerHTML = `<div class="hmain tf-big"><b role="timer" data-tf-rem></b></div>${z === "P" ? "" : tfBar(1)}<div class="tf-btns">${main}${tfBtn('data-tm="reset"', t.state === "done" ? "Zerar" : ic("rotate-ccw") + "<span>Zerar</span>")}</div>`;
+      }
+      setText(box.querySelector("[data-tf-rem]"), tfClk(Math.ceil(rem - 0.001), false));
+      const bi = box.querySelector(".hbar > i"); if (bi) bi.style.width = (t.total_s ? Math.max(0, Math.min(1, rem / t.total_s)) * 100 : 0).toFixed(1) + "%";
+    },
+  },
+  stopwatch: {
+    name: "Cronômetro", icon: "timer", sizes: "PALG", def: "A",
+    html(z) { return `<div class="hw-t"><span>Cronômetro</span><span data-k="st"></span></div><div class="pq tf-b" data-clip data-k="b"></div>`; },
+    ready: () => !!tm.d,
+    upd(el) {
+      const z = el.dataset.z, s = tm.d.sw, e = swEl(), laps = [...s.laps].reverse(), nl = { P: 0, A: 2, L: 1, G: 6 }[z];
+      setText(hk(el, "st"), s.laps.length ? s.laps.length + " volta" + (s.laps.length === 1 ? "" : "s") : "");
+      let box = hk(el, "b"), tx = box.querySelector("[data-tf-sw]");
+      const btns = tfBtn('data-sw="toggle"', s.running ? ic("pause") + "<span>Pausar</span>" : ic("play") + `<span>${e > 0 ? "Continuar" : "Iniciar"}</span>`, "primary") + (z === "P" ? "" : tfBtn('data-sw="lap"', "Volta", "", !s.running)) + tfBtn('data-sw="reset" aria-label="Zerar"', z === "P" ? ic("rotate-ccw") : "Zerar", "", !s.running && e <= 0);
+      const lp = laps.slice(0, nl).map((l) => `<div class="tf-lap"><span>Volta ${l.n}</span><b>${tfClk(l.split_s, true)}</b><span>${tfClk(l.total_s, true)}</span></div>`).join("");
+      const sig = z + "|" + btns + "|" + lp;
+      if (!tx || box._sig !== sig) { box._sig = sig; box.innerHTML = `<div class="hmain tf-big"><b data-tf-sw role="timer"></b></div><div class="tf-btns">${btns}</div>${lp ? `<div class="tf-laps" data-clip>${lp}</div>` : ""}`; tx = box.querySelector("[data-tf-sw]"); }
+      setText(tx, tfClk(e, true));
+    },
+  },
+  focushist: {
+    name: "Histórico de foco", icon: "circle-dot", sizes: "PALG", def: "A",
+    html(z) { return `<div class="hw-t"><span>Foco por dia</span><span data-k="st"></span></div><div class="pq tf-b" data-clip data-k="b"></div>`; },
+    ready: () => !!(pm.d && pm.d.days),
+    upd(el) {
+      const z = el.dataset.z, all = pm.d.days, n = { P: 7, A: 7, L: 14, G: 14 }[z], ds = all.slice(-n), mx = Math.max(1, ...ds.map((x) => x.n)), today = ds[ds.length - 1].n, total = all.reduce((a, x) => a + x.n, 0), wk = all.slice(-7).reduce((a, x) => a + x.n, 0);
+      const bars = `<div class="tf-hist">${ds.map((x, i) => `<div class="tf-hc${i === ds.length - 1 ? " now" : ""}" title="${x.d}: ${x.n}"><i style="height:${Math.max(x.n ? 8 : 3, Math.round((x.n / mx) * 100))}%"></i><em>${n <= 7 ? tfWday(x.d) : ""}</em></div>`).join("")}</div>`;
+      setText(hk(el, "st"), z === "P" ? "" : `${wk} em 7 dias`);
+      const pl = (v) => `${v} pomodoro${v === 1 ? "" : "s"}`;
+      if (z === "G") { const best = all.reduce((a, x) => (x.n > a.n ? x : a), all[0]); return setHtml(hk(el, "b"), `<div class="tf-hg"><div class="tf-hs"><div class="hmain"><b>${today}</b><span>hoje</span></div><div class="hsub1">Semana: ${wk}</div><div class="hsub1">Média: ${(total / all.length).toFixed(1).replace(".", ",")} por dia</div><div class="hsub1">Melhor: ${best.n ? best.n + " em " + best.d.slice(8) + "/" + best.d.slice(5, 7) : "sem dado"}</div></div>${bars}</div>`); }
+      if (z === "L") return setHtml(hk(el, "b"), `<div class="tf-hl"><div class="hmain"><b>${today}</b><span>hoje</span></div>${bars}</div>`);
+      setHtml(hk(el, "b"), `<div class="hmain"><b>${today}</b><span>${z === "P" ? "hoje" : pl(today).replace(/^\d+ /, "") + " hoje"}</span></div>${bars}`);
+    },
+  },
+  sunmoon: {
+    name: "Sol e lua", icon: "sunrise", sizes: "PALG", def: "A",
+    html(z) { return `<div class="hw-t"><span>Sol e lua</span><span data-k="st"></span></div><div class="pq tf-b" data-clip data-k="b"></div>`; },
+    ready: () => !!(wx.d && wx.d.place),
+    upd(el) {
+      const z = el.dataset.z, d = wx.d, day = d.daily && d.daily[0];
+      if (!day || !day.sunrise) return setHtml(hk(el, "b"), tfEmpty(d.pending ? "Buscando a previsão…" : "Sem dado de sol e lua"));
+      const pn = d.current ? tfPlaceNow(d.current.time, d.updated_at, Date.now() / 1000) : null, sun = tfSun(day.sunrise, day.sunset, pn), mo = d.moon;
+      setText(hk(el, "st"), z === "P" ? "" : d.place.name);
+      const hmS = (s) => (s ? s.slice(11, 16) : "–"), left = !sun ? "sem dado" : sun.state === "day" ? tfHm(sun.left_s) + " de luz" : sun.state === "before" ? "nasce em " + tfHm(sun.left_s) : "sol já se pôs";
+      const uvN = d.current && Number.isFinite(d.current.uv) ? d.current.uv : null, uvM = Number.isFinite(day.uv) ? day.uv : null;
+      const uv = uvN == null && uvM == null ? "UV sem dado" : `UV ${uvN == null ? "–" : uvN.toFixed(0)}${uvM == null ? "" : " · máx " + uvM.toFixed(0)}${tfUv(uvM != null ? uvM : uvN) ? " (" + tfUv(uvM != null ? uvM : uvN).toLowerCase() + ")" : ""}`;
+      let moon = "";
+      if (mo && Number.isFinite(mo.phase)) { const g = tfMoon(mo.phase, mo.south); moon = `<svg class="tf-moon" viewBox="0 0 100 100" role="img" aria-label="${esc(mo.name)}, ${mo.illum}% iluminada"><circle cx="50" cy="50" r="40" class="tf-mo-d"/><path d="${g.d}" class="tf-mo-l"${g.flip ? ' transform="translate(100 0) scale(-1 1)"' : ""}/></svg>`; }
+      const mt = mo ? `${esc(mo.name)} · ${mo.illum}%` : "Lua sem dado", arc = sun ? tfBar(sun.frac, "var(--warning, #FF9F0A)") : "";
+      if (z === "P") return setHtml(hk(el, "b"), `<div class="hmain"><b>${hmS(day.sunset)}</b><span>pôr do sol</span></div><div class="hsub1">↑ ${hmS(day.sunrise)}</div>${arc}<div class="hsub1">${esc(mt)}</div>`);
+      const sunBlock = `<div class="tf-sun"><div class="tf-sr"><span>${ic("sunrise")}${hmS(day.sunrise)}</span><span>${ic("sunset")}${hmS(day.sunset)}</span></div>${arc}<div class="hsub1">${esc(left)}</div><div class="hsub1">${esc(uv)}</div></div>`;
+      const moonBlock = `<div class="tf-mn">${moon}<div class="hsub1">${esc(mt)}</div></div>`;
+      setHtml(hk(el, "b"), z === "A" ? sunBlock + moonBlock : `<div class="tf-2c">${sunBlock}${moonBlock}</div>`);
+    },
+  },
+  air: {
+    name: "Qualidade do ar", icon: "wind", sizes: "PALG", def: "A",
+    html(z) { return `<div class="hw-t"><span>Qualidade do ar</span><span data-k="st"></span></div><div class="pq tf-b" data-clip data-k="b"></div>`; },
+    ready: () => !!(wx.d && wx.d.place),
+    upd(el) {
+      const z = el.dataset.z, d = wx.d, a = d.air;
+      if (!a) return setHtml(hk(el, "b"), tfEmpty(d.pending ? "Buscando…" : "Sem dado de qualidade do ar"));
+      const old = d.stale || (Date.now() / 1000 - (a.at || 0) > 7200);
+      setText(hk(el, "st"), old && a.at ? "às " + new Date(a.at * 1000).toTimeString().slice(0, 5) : z === "P" ? "" : d.place.name);
+      const tone = TF_AQI_TONE[a.band] || "var(--text)", num = (v) => (Number.isFinite(v) ? String(Math.round(v * 10) / 10).replace(".", ",") : "–");
+      const main = `<div class="hmain" style="--tone:${tone}"><b class="tf-aqi">${Number.isFinite(a.aqi) ? Math.round(a.aqi) : "–"}</b><span>${esc(a.band || "sem faixa")}</span></div>`;
+      const cell = (n, v) => `<div class="tf-pol"><span>${n}</span><b>${num(v)}</b></div>`, grid = `<div class="tf-pols">${cell("PM2,5", a.pm25)}${cell("PM10", a.pm10)}${cell("O₃", a.o3)}${cell("NO₂", a.no2)}</div>`;
+      if (z === "P") return setHtml(hk(el, "b"), `${main}<div class="hsub1">PM2,5 ${num(a.pm25)} µg/m³</div>`);
+      const foot = `<div class="hsub1 tf-foot">AQI europeu · µg/m³</div>`;
+      setHtml(hk(el, "b"), z === "L" ? `<div class="tf-2c">${main}${grid}</div>` : main + grid + (z === "G" ? foot : ""));
+    },
+  },
+});
+$("home").addEventListener("click", (e) => {
+  if ($("home").classList.contains("editing")) return;
+  const b = e.target.closest("[data-tm],[data-sw]"); if (!b || b.disabled || !tm.d) return;
+  buzz();
+  if (b.dataset.tm) { const a = b.dataset.tm; return tmCall("timers.timer_" + a, a === "start" ? { minutes: +b.dataset.min } : {}); }
+  const s = tm.d.sw, a = b.dataset.sw;
+  tmCall("timers.sw_" + (a === "toggle" ? (s.running ? "pause" : "start") : a));
+});
+// cronômetro com décimos: só enquanto está rodando e o Início está à vista
+setInterval(() => { if (tm.d && tm.d.sw.running && !document.hidden && vis("inicio")) homeUpd("stopwatch"); }, 100);
+
+// ---- Ajustes › Início e widgets › Tempo e foco (relógios mundiais, contagem regressiva, calendário só com o mês)
+function tfSetRender() {
+  const wc = tfWc(), used = new Set(wc.map((c) => c.tz));
+  $("tf-wc-list").innerHTML = wc.length ? wc.map((c, i) => `<div class="set"><label>${esc(c.n)}<small>${esc(c.tz)}</small></label><button class="btn sm" data-tf-del="${i}">Remover</button></div>`).join("") : '<div class="set"><label>Nenhuma cidade<small>Escolha uma abaixo (até 6)</small></label></div>';
+  $("tf-city").innerHTML = TF_CITIES.filter((c) => !used.has(c[1])).map((c) => `<option value="${esc(c[1])}">${esc(c[0])}</option>`).join("");
+  $("tf-add").disabled = wc.length >= 6 || !$("tf-city").value;
+}
+function tfCdRender() { const cd = tfCd(); $("tf-cd-name").value = cd ? cd.name : ""; $("tf-cd-date").value = cd ? cd.date : ""; }
+$("tf-add").onclick = () => {
+  const o = $("tf-city").selectedOptions[0], wc = tfWc(); if (!o || wc.length >= 6) return;
+  buzz(6); store.set("wclocks", [...wc, { n: o.textContent, tz: o.value }]); tfSetRender(); homeUpd("worldclock"); stVals();
+};
+$("tf-wc-list").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tf-del]"); if (!b) return;
+  buzz(6); store.set("wclocks", tfWc().filter((_, i) => i !== +b.dataset.tfDel)); tfSetRender(); homeUpd("worldclock"); stVals();
+});
+$("tf-cd-save").onclick = () => {
+  const name = $("tf-cd-name").value.trim().slice(0, 30), date = $("tf-cd-date").value;
+  if (!name) return toast("Dê um nome à contagem", "bad");
+  if (!tfCountdown(Date.now(), date)) return toast("Escolha uma data", "bad");
+  buzz(6); store.set("cdown", { name, date }); homeUpd("countdown"); toast("Contagem salva", "ok");
+};
+$("tf-cd-clear").onclick = () => { buzz(6); store.del("cdown"); tfCdRender(); homeUpd("countdown"); };
+bindSwitch("sw-calonly", "calOnly", () => { try { homeBuild(); } catch {} });
+tfSetRender(); tfCdRender();
 // Widget do Início: as <img> só são refeitas quando a assinatura muda; a cada segundo só os textos (data-w)
 // Widget Dota (mesma estética da aba Dota: medalha com brilho, anel de vitória, bolinhas, partidas com faixa e barras dos heróis; só campos que a aba já recebe)
 const DW = { P: { b: 48, r: 0, h: [64, 36], m: [56, 32], it: [24, 18] }, A: { b: 56, r: 68, h: [104, 58], m: [72, 40], it: [22, 16] }, L: { b: 48, r: 56, h: [104, 58], m: [72, 40], it: [22, 16] }, G: { b: 72, r: 80, h: [112, 63], m: [72, 40], it: [22, 16] } };
@@ -7646,7 +7924,7 @@ $("home-dots").addEventListener("click", (e) => {
 });
 matchMedia("(orientation: landscape)").addEventListener("change", () => { if (vis("inicio")) homeBuild(); });
 // funcionalidade do servidor de que cada widget depende: sem ela neste PC o widget fica no lugar, com "indisponível neste PC"
-const HOME_NEEDS = { claude: "claude", quota: "claude", battery: "battery", agenda: "agenda", calendar: "agenda", reminders: "reminders", now: "media", work: "work", today: "work", games: "library", notif: "notif", trello: "trello", monday: "monday", pomo: "pomo", dota: "dota" };
+const HOME_NEEDS = { claude: "claude", quota: "claude", battery: "battery", agenda: "agenda", calendar: "agenda", reminders: "reminders", timer: "timers", stopwatch: "timers", focushist: "pomo", now: "media", work: "work", today: "work", games: "library", notif: "notif", trello: "trello", monday: "monday", pomo: "pomo", dota: "dota" };
 // Início em páginas (deitado/tablet): nos tamanhos A e G as listas ocupam a altura que sobra e mostram quantos itens couberem
 // (só dados que já existem; o que não cabe fica escondido com .fx e volta quando a altura cresce).
 const HW_FIT = "[data-fit], [data-clip]";
