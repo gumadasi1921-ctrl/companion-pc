@@ -5578,7 +5578,7 @@ function dotaTick() {
     if (nn(t.neutral_tier)) dSet(root, "tier", `tier ${t.neutral_tier}`);
     const co = L.coach;
     if (co?.items?.list) for (const r of co.items.list) {
-      dSet(root, `ci-${r.id}`, nn(r.missing) ? (r.missing > 0 ? `faltam ${dNum(r.missing)}` : "pronto") : "");
+      dSet(root, `ci-${r.id}`, nn(r.missing) ? (r.missing > 0 ? `faltam ${dNum(r.missing)}` : "dá para comprar") : "");
       root.querySelector(`.dci[data-ci="${r.id}"]`)?.classList.toggle("ready", r.missing === 0);
     }
     if (co?.farm?.early) dSet(root, "fm-early", `Cedo demais: o ritmo só vale a partir dos ${Math.round(co.farm.from / 60)} min (faltam ${fmtTime(Math.max(0, co.farm.from - (L.clock_s + age)))})`);
