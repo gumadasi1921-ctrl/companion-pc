@@ -896,6 +896,15 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
 <div class="overlay hidden" id="focus-list"><div class="dialog"><h1>Durante o foco</h1><div id="fl-body"></div><div class="acts"><button class="btn primary" id="fl-ok">Fechar</button></div></div></div>
 <textarea id="kbd" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
 
+<script>
+/* Os js carregam em vários pedidos: resize/rotação/mudança de media query ANTES do último js ficar pronto seriam tratados por código ainda incompleto. Ficam ignorados até window.__jsReady (a tela inicial é montada no fim de js/loop.js). */
+(function () {
+  const go = (e) => { if (!window.__jsReady) e.stopImmediatePropagation(); };
+  addEventListener("resize", go, true); addEventListener("orientationchange", go, true);
+  const add = MediaQueryList.prototype.addEventListener;
+  MediaQueryList.prototype.addEventListener = function (type, fn, o) { return add.call(this, type, type === "change" && typeof fn === "function" ? function (e) { if (window.__jsReady) return fn.apply(this, arguments); } : fn, o); };
+})();
+</script>
 <script src="js/core-lume.js"></script>
 <script src="js/layouts-pcs.js"></script>
 <script src="js/conexao.js"></script>
@@ -1071,6 +1080,7 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
 }
 </style>
 <script src="js/painel-pc.js"></script>
+<script>window.__jsReady = true;</script>
 
 </body>
 </html>
