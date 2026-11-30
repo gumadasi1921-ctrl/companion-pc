@@ -159,6 +159,12 @@ class Pomodoro:
         return sum(self.history.get(self._day(now - i * 86400), 0) for i in range(7))
 
     # -------------------------------------------------------------- operações
+    def days(self, n=14):
+        """Focos concluídos nos últimos n dias (do mais antigo ao de hoje): [{d, n}]. Dia sem foco = 0 (isso é dado real)."""
+        now = self.clock()
+        return [{"d": self._day(now - i * 86400), "n": self.history.get(self._day(now - i * 86400), 0)}
+                for i in range(n - 1, -1, -1)]
+
     def get(self):
         now = self.clock()
         if self.running:
@@ -168,7 +174,7 @@ class Pomodoro:
         return {"phase": self.phase, "running": self.running, "ends_at": self.ends_at if self.running else None,
                 "remaining_s": round(rem, 1), "total_s": self._dur(self.phase), "cycle": self.cycle,
                 "task_id": self.task_id, "config": dict(self.cfg), "today": self.today(), "week": self.week(),
-                "server_now": now}
+                "days": self.days(), "server_now": now}
 
     def next_due(self):
         """Segundos até o fim da fase em andamento (para o único agendamento do servidor), ou None."""
