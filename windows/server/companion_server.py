@@ -101,6 +101,7 @@ import claude_quota
 import recap
 import watchers
 import pomodoro
+import procs
 import timers
 import cowork
 import reminders
@@ -120,6 +121,7 @@ WEB_DIR = BASE / "web"
 DEFAULT_CFG = {
     "token": "",
     "allow_power": True,
+    "allow_proc_kill": False,   # encerrar processo pelo celular: DESLIGADO; só o painel liga
     "shutdown_delay_s": 30,
     # App do celular. host "0.0.0.0" = rede local + cabo; "127.0.0.1" = só cabo (adb).
     "web": {"host": "0.0.0.0", "port": 8770, "adb_reverse": True, "adb_path": ""},
@@ -416,6 +418,16 @@ def foreground_app():
         return "", None, 0
 
 
+def proc_kill(p):
+    """Encerrar processo: só com "allow_proc_kill" ligado no painel; as regras de segurança estão em procs.py."""
+    if CFG.get("allow_proc_kill") is not True:
+        raise PermissionError("Encerrar processos está desligado (Ajustes do painel do PC)")
+    try:
+        return procs.kill(p.get("pid"), p.get("name"), p.get("all") is True)
+    except procs.Refused as e:
+        raise ValueError(str(e)) from None
+
+
 def power(action):
     if not CFG.get("allow_power"):
         raise PermissionError("ações de energia desativadas no config.json")
@@ -572,7 +584,7 @@ class Stats:
             "window": foreground_title(),
             **self._app(),
             "gpu": pc_info.gpu(),
-            "procs": [{"name": n, "cpu": round(c, 1), "mem": m, **({"icon": i} if i else {})}
+            "procs": [{"name": n, "pid": pid, "cpu": round(c, 1), "mem": m, **({"icon": i} if i else {})}
                       for c, m, n, pid in procs[:5] for i in [self._proc_icon(pid)]],
             "sensors": pc_info.sensors(),
         }
@@ -593,6 +605,7 @@ ACTIONS = {
     "mouse.scroll": lambda p: mouse_scroll(p.get("dy", 0), p.get("dx", 0)),
     "app.launch": lambda p: launch(p["id"]),
     "power": lambda p: power(p["action"]),
+    "proc.kill": lambda p: proc_kill(p),
     "discord.mute": lambda p: press_combo(CFG["discord"]["mute_keys"]),
     "discord.deafen": lambda p: press_combo(CFG["discord"]["deafen_keys"]),
     "discord.open": lambda p: open_discord(),
@@ -618,6 +631,7 @@ ACTIONS = {
     # tarefas (tasks.py): o celular só vê e marca/desmarca
     "tasks.get": lambda p: TASKS.get(),
     "tasks.toggle": lambda p: TASKS.toggle(p["id"]),
+    "tasks.set_daily": lambda p: TASKS.set_daily(p.get("on")),
     "export.link": lambda p: export_link(p),
     "export.reveal": lambda p: export_reveal(p),
 }
@@ -754,7 +768,7 @@ def work_csv(offset):
 # --------------------------------------------------------------------------
 # config.json editado pelo painel do PC: um conjunto fechado de opções
 # --------------------------------------------------------------------------
-CONFIG_EDITABLE = {"upload_dir", "downloads_dir", "allow_power", "shutdown_delay_s", "notif_ignore", "shortcuts",
+CONFIG_EDITABLE = {"upload_dir", "downloads_dir", "allow_power", "allow_proc_kill", "shutdown_delay_s", "notif_ignore", "shortcuts",
                    "idle_min", "export_watch", "misplaced_min", "unident_notice", "important", "backup_dir", "trello", "pc_name", "allowed_origins", "remote_base", "repo_dir", "agenda", "monday", "claude"}
 CONFIG_RESTART = {"upload_dir", "downloads_dir"}  # lidas só na abertura do servidor
 SHORTCUT_ID = re.compile(r"^[a-z0-9_-]{1,40}$")
@@ -775,9 +789,9 @@ def clean_config_value(key, v):
         if not (re.match(r"^[A-Za-z]:\\", v) or v.startswith("%USERPROFILE%")):
             raise ValueError("a pasta precisa ser um caminho completo")
         return v
-    if key == "allow_power":
+    if key in ("allow_power", "allow_proc_kill"):
         if not isinstance(v, bool):
-            raise ValueError("allow_power precisa ser sim/não")
+            raise ValueError(f"{key} precisa ser sim/não")
         return v
     if key == "shutdown_delay_s":
         if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 600:
@@ -895,7 +909,7 @@ def config_save(changes):
         MONDAY.reset()     # token ou quadros novos: tenta de novo e esquece a leitura anterior (o histórico de Aprovar fica)
     if "claude" in changed and LOOP[0]:
         asyncio.run_coroutine_threadsafe(claude_send(force=True), LOOP[0])
-    if set(changed) & {"shortcuts", "allow_power", "pc_name"} and LOOP[0]:
+    if set(changed) & {"shortcuts", "allow_power", "allow_proc_kill", "pc_name"} and LOOP[0]:
         asyncio.run_coroutine_threadsafe(push_welcome(), LOOP[0])
     log.info("config.json: alterado pelo painel (%s)", ", ".join(changed))
     return {"changed": changed, "restart": bool(set(changed) & CONFIG_RESTART)}
@@ -905,7 +919,7 @@ def config_get():
     """O que a aba Configurações mostra: só as opções editáveis (nunca o token) e a rede, só leitura."""
     # opção ausente no config.json (ou null / tipo errado): a tela mostra o padrão em vez de quebrar
     fallback = {"upload_dir": DEFAULT_CFG["upload_dir"], "downloads_dir": DEFAULT_CFG["downloads_dir"],
-                "allow_power": DEFAULT_CFG["allow_power"], "shutdown_delay_s": DEFAULT_CFG["shutdown_delay_s"],
+                "allow_power": DEFAULT_CFG["allow_power"], "allow_proc_kill": False, "shutdown_delay_s": DEFAULT_CFG["shutdown_delay_s"],
                 "notif_ignore": [], "shortcuts": [], "idle_min": 5,
                 "export_watch": {"folders": [], "on": True}, "misplaced_min": alerts.DEFAULT_MISPLACED_MIN, "unident_notice": dict(alerts.UNIDENT_DEFAULT), "important": alerts.important_cfg(None), "backup_dir": "", "trello": {}, "pc_name": "", "allowed_origins": [], "remote_base": "", "repo_dir": "", "agenda": {}, "monday": {}, "claude": {}}
     out = {}
@@ -971,6 +985,7 @@ PANEL_OPS = {
     "tasks_move": lambda tid, delta: io_call(TASKS.move, tid, delta),
     "tasks_toggle": lambda tid: io_call(TASKS.toggle, tid),
     "tasks_clear_done": lambda: io_call(TASKS.clear_done),
+    "tasks_set_daily": lambda on: io_call(TASKS.set_daily, on),
     "config_save": lambda changes: io_call(config_save, changes),
     "config_get": lambda: io_call(config_get),
     "backup_run": lambda: io_call(do_backup, timeout=60),
@@ -1058,6 +1073,7 @@ PANEL_WS = {   # nome -> função(params dict); as de gravação rodam na fila d
     "tasks_move": lambda p: PANEL_OPS["tasks_move"](_need(p, "id", str), _need(p, "delta", int)),
     "tasks_toggle": lambda p: PANEL_OPS["tasks_toggle"](_need(p, "id", str)),
     "tasks_clear_done": lambda p: PANEL_OPS["tasks_clear_done"](),
+    "tasks_set_daily": lambda p: PANEL_OPS["tasks_set_daily"](p.get("on")),
     "tasks_restore": lambda p: PANEL_OPS["tasks_restore"](p.get("id"), p.get("text"), p.get("done"), p.get("pos")),
     "work_get": lambda p: PANEL_OPS["work_get"](),
     "work_week": lambda p: PANEL_OPS["work_week"](_need(p, "offset", int)),
@@ -1490,6 +1506,7 @@ def welcome_payload():
         "shortcuts": [{k: v for k, v in (("id", s["id"]), ("name", s["name"]), ("icon", shortcut_icon(s))) if v}
                       for s in CFG["shortcuts"]],
         "power": bool(CFG.get("allow_power")),
+        "proc_kill": CFG.get("allow_proc_kill") is True,
         "features": {"media": pc_info.HAS_MEDIA, "volume": pc_info.HAS_VOLUME, "mixer": pc_info.HAS_VOLUME,
                      "screen": True, "clipboard": True, "files": True, "deck": True,
                      "mic": pc_info.HAS_VOLUME, "timer": True, "deck_auto": True, "macro": True,
@@ -1660,7 +1677,7 @@ def release_held():
 
 sent_art: dict = {}
 # não vão para o log: repetitivas ou com conteúdo pessoal (texto digitado/copiado)
-QUIET_ACTIONS = {"alert.ack", "alert_test_sound", "work.link_pick", "work.link_none", "work.link_later", "work.link_undo", "devbk.save", "devbk.info", "devbk.get", "devbk_list", "devbk_delete", "games.history", "games.library", "notif.sub", "mouse.move", "mouse.scroll", "key.text", "clip.set", "clip.get", "file.chunk",
+QUIET_ACTIONS = {"proc.kill", "alert.ack", "alert_test_sound", "work.link_pick", "work.link_none", "work.link_later", "work.link_undo", "devbk.save", "devbk.info", "devbk.get", "devbk_list", "devbk_delete", "games.history", "games.library", "notif.sub", "mouse.move", "mouse.scroll", "key.text", "clip.set", "clip.get", "file.chunk",
                  "screen.shot", "mixer.get", "audio.profiles", "audio.profile_save", "audio.profile_apply", "audio.profile_delete",  # nome do perfil
                  "steam.get",  # consultada a cada abertura da tela Jogos
                  "claude.get", "claude.answer", "claude.quota", "claude_hook_status", "claude_hook_install", "claude_hook_remove",
@@ -1668,7 +1685,7 @@ QUIET_ACTIONS = {"alert.ack", "alert_test_sound", "work.link_pick", "work.link_n
                  "recap.get",  # nomes de cliente/job do mês
                  "deck.get", "deck.save",  # deck.save: textos/macros dos botões
                  "work.get", "work.week", "work.csv", "work.month",  # nomes de cliente/job/arquivo
-                 "tasks.get", "tasks.toggle",  # texto das tarefas
+                 "tasks.get", "tasks.toggle", "tasks.set_daily",  # texto das tarefas
                  "export.link", "export.reveal",  # nome de arquivo de cliente
                  "dota.get",  # consultada a cada abertura da tela Dota
                  "dota_status", "dota_set_steam", "dota_gsi_install", "dota_od_refresh",  # Steam ID e pasta do Dota (painel)
@@ -1680,7 +1697,7 @@ QUIET_ACTIONS = {"alert.ack", "alert_test_sound", "work.link_pick", "work.link_n
                  "pomo_get", "pomo_start", "pomo_pause", "pomo_resume", "pomo_skip", "pomo_reset", "pomo_config",
                  # modo painel (operações locais; mesmos motivos: texto de tarefas, clientes, pastas, código de pareamento)
                  "panel_status", "pair_new", "pair_state", "pick_folder", "tasks_get", "tasks_add", "tasks_edit",
-                 "tasks_remove", "tasks_move", "tasks_toggle", "tasks_clear_done", "tasks_restore", "work_get",
+                 "tasks_remove", "tasks_move", "tasks_toggle", "tasks_clear_done", "tasks_restore", "tasks_set_daily", "work_get",
                  "work_week", "work_csv", "work_month", "work_month_csv", "work_note_set", "work_add_root", "work_remove_root", "work_assign_preview", "work_assign",
                  "work_ignore", "work_rules_get", "work_rule_delete", "work_unignore", "config_get", "config_save", "open_focus", "backup_run", "trello_test", "trello_boards", "trello_boards",
                  "update_info", "update_check", "update_apply", "update_rollback", "agenda_test", "agenda.get", "agenda.join", "agenda.month", "agenda.new", "agenda.open",

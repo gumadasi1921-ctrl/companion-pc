@@ -2427,6 +2427,27 @@ html.lm-still .home.editing .hw:not(.hw-slot) { animation: none; outline: 2px da
 button.cal-mt { display: block; position: relative; padding: 0; background: none; border: 0; color: inherit; font: inherit; font-size: 12px; font-weight: 700; line-height: 14px; text-align: left; text-transform: capitalize; cursor: pointer; }
 button.cal-mt::after { content: ""; position: absolute; left: 0; right: 0; top: -15px; bottom: -15px; }
 .cal-mini { touch-action: pan-y; }
+.dbtn .dst { font-size: 11px; color: var(--p3t); } .dbtn[data-st="on"] { border-color: var(--alert, #ff5a4f); } .dbtn[data-st="on"] .dst { color: var(--alert, #ff5a4f); font-weight: 600; }
+.hfoot { flex: 0 0 auto; min-height: 30px; } .hfoot .hchart { min-height: 30px; max-height: 44px; } .hw.z-P .hfoot { display: none; }
+
+/* Páginas do Início: nomes, visão geral e aviso de troca */
+.hdots.named { gap: 2px; } .hdots.named button { width: auto; min-width: 44px; padding: 0 10px; max-width: 100%; } .hdots.named button span { font-size: 12px; font-weight: 600; color: var(--p3t); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; } .hdots.named button[aria-current] span { color: var(--p); }
+@media (orientation: landscape) and (max-height: 560px) { #t-inicio.paged.pgbar .home-head { width: 96px; } #t-inicio.paged .hdots.named:not(.hidden) { align-items: stretch; } }
+#pgov { position: fixed; inset: 0; z-index: 48; display: grid; place-items: center; background: var(--scrim); padding: 12px; } #pgov.hidden { display: none; }
+.pgov-card { width: min(460px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 14px 16px; background: var(--surface, var(--bg)); border: 1px solid var(--p3); border-radius: 16px; display: flex; flex-direction: column; gap: 8px; }
+#pgov-list { display: flex; flex-direction: column; gap: 8px; } .pgov-p { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 10px 12px; text-align: left; border: 1px solid var(--p3); border-radius: 12px; background: transparent; color: inherit; } .pgov-p span { font-size: 12px; color: var(--p3t); } .pgov-p.cur { border-color: var(--accent, var(--p)); }
+#sw-chip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 41; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--surface, var(--bg)); border: 1px solid var(--p3); max-width: calc(100vw - 24px); } #sw-chip.hidden { display: none; } #sw-chip span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #sw-chip .btn { min-height: 44px; }
+@media (orientation: landscape) and (max-height: 560px) { #sw-chip { bottom: 12px; } }
+.art.glow, .hart.glow { box-shadow: 0 0 28px -2px color-mix(in srgb, var(--cov) 70%, transparent); transition: box-shadow .6s; }
+html.lm-still .art.glow, html.lm-still .hart.glow { transition: none; }
+.tk-daily { min-height: 44px; margin-top: 8px; align-self: flex-start; }
+
+/* Encerrar processo */
+#pksheet { position: fixed; inset: 0; z-index: 48; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); } #pksheet.hidden { display: none; }
+.pk-card { width: min(420px, 100%); box-sizing: border-box; padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--surface, var(--bg)); border: 1px solid var(--p3); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.pk-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .pk-h b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pk-card small { color: var(--p3t); }
+.pk-b { min-height: 44px; } .pk-b.armed { background: var(--danger-fill, #D70015); color: #fff; border-color: transparent; }
+[data-pk] { cursor: pointer; }
 
 /* Tempo e foco (widgets novos) */
 .tf-b { gap: 6px; } .tf-emp { color: var(--p3t); font-size: 13px; line-height: 1.35; padding: 4px 0; }
@@ -2940,6 +2961,18 @@ html.lm-still .rc-stage { animation: none; }
           <div class="set"><label>Quando ficar parado<small>Passa Sistema, Jogos, Tocando e o relógio, ou só o relógio</small></label><button class="btn sm" id="dock-now">Ver</button><select id="idle-mode" class="sel" aria-label="Quando ficar parado"><option value="cycle">Passar as telas</option><option value="clock">Só o relógio</option><option value="off">Nada</option></select></div>
           <div class="set"><label>Depois de</label><select id="dock-min" class="sel" aria-label="Depois de quanto tempo parado"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option><option value="10">10 min</option></select></div>
         </div>
+        <h2>Páginas do Início</h2>
+        <div class="card">
+          <div class="set"><label>Barra com os nomes das páginas<small>No lugar dos pontinhos. Segurar nos pontinhos abre a visão geral.</small></label><button class="switch" id="sw-pgbar" aria-label="Barra com os nomes das páginas"></button></div>
+          <div class="set"><label>Nome da página 1</label><input class="fi" id="pgn-0" type="text" maxlength="20" placeholder="Página 1" aria-label="Nome da página 1" autocomplete="off"></div>
+          <div class="set"><label>Nome da página 2</label><input class="fi" id="pgn-1" type="text" maxlength="20" placeholder="Página 2" aria-label="Nome da página 2" autocomplete="off"></div>
+          <div class="set"><label>Nome da página 3</label><input class="fi" id="pgn-2" type="text" maxlength="20" placeholder="Página 3" aria-label="Nome da página 3" autocomplete="off"></div>
+          <div class="set"><label>Voltar ao Início depois de<small>Sem mexer no aparelho: volta à primeira página do Início</small></label><select id="pg-idle" class="sel" aria-label="Voltar ao Início depois de"><option value="0">Nunca</option><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option><option value="10">10 min</option></select></div>
+        </div>
+        <h2>Programa em foco</h2>
+        <div class="card">
+          <div class="set"><label>Trocar para a tela Botões quando o programa mudar<small>Avisa 3 s antes (Ficar / Ir agora). Nunca troca se você mexeu nos últimos 10 s.</small></label><button class="switch" id="sw-appsw" aria-label="Trocar de tela pelo programa em foco"></button></div>
+        </div>
         <h2>Dota</h2>
         <div class="card">
           <div class="set"><label>Abrir a tela Dota ao iniciar o jogo<small>Quando o Dota abre no PC, o app vai para a tela Dota (dá para voltar)</small></label><button class="switch" id="sw-dotaopen" aria-label="Abrir a tela Dota ao iniciar o jogo"></button></div>
@@ -3196,11 +3229,16 @@ html.lm-still .rc-stage { animation: none; }
   <div class="dk-line" id="dk-stats"></div>
   <div class="dk-line hi" id="dk-media"></div>
   <div class="dk-line" id="dk-extra"></div>
+  <div class="dk-line" id="dk-wx"></div>
+  <div class="dk-line dk-st" id="dk-status"></div>
 </div><div class="dk-hint">Toque para voltar</div></div>
 <div id="idle-catch" class="hidden"><div class="dk-hint">Toque para voltar</div></div>
 <div class="toast hidden" id="toast"></div>
 <div id="lk-sheet" class="hidden" role="dialog" aria-label="Ligar card do Trello"></div>
 <div class="toast undo hidden" id="utoast" role="status"><span id="ut-msg"></span><button id="ut-btn">Desfazer</button><button id="ut-btn2" class="hidden"></button></div>
+<div id="pgov" class="hidden" role="dialog" aria-modal="true" aria-label="Visão geral das páginas"><div class="pgov-card"><div class="pk-h"><b>Páginas do Início</b><button class="btn sm" id="pgov-x" aria-label="Fechar">×</button></div><div id="pgov-list"></div></div></div>
+<div id="sw-chip" class="hidden" role="status" aria-live="polite"><span id="sw-txt"></span><button class="btn sm" id="sw-stay">Ficar</button><button class="btn sm primary" id="sw-go">Ir agora</button></div>
+<div id="pksheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pk-name"><div class="pk-card"><div class="pk-h"><b id="pk-name"></b><button class="btn sm" id="pk-x" aria-label="Fechar">×</button></div><small>O servidor nunca encerra processos do sistema nem o Companion.</small><button class="btn pk-b" id="pk-one">Encerrar esta</button><button class="btn pk-b" id="pk-all">Encerrar todas</button></div></div>
 <div id="nsheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ns-app">
   <div class="ns-card" id="ns-card">
     <div class="ns-drag" id="ns-drag"><div class="ns-grab"></div>
@@ -3625,7 +3663,7 @@ const HG = (() => {
 /* HG:end */
 /* KEYS:begin */
 // Lista fechada do estado do aparelho: UMA fonte para o backup no PC (BK) e para a exportação/importação completa (PCL2, FULL). Espelha devbackup.KEYS (teste confere).
-const DEVKEYS = Object.freeze(["pchome", "pcauto", "theme", "variant", "mode", "accent", "crt", "home", "homepg", "tab", "views", "nav", "layouts", "mascot", "alerts", "snd", "vib", "wake", "dock", "idleMode", "land", "sens", "scrFast", "micFab", "micfab", "lumepos", "dotaOpen", "deckAuto", "pcnotif", "wmode", "tkmode", "liqLight", "wclocks", "cdown", "calOnly"]);
+const DEVKEYS = Object.freeze(["pchome", "pcauto", "theme", "variant", "mode", "accent", "crt", "home", "homepg", "tab", "views", "nav", "layouts", "mascot", "alerts", "snd", "vib", "wake", "dock", "idleMode", "land", "sens", "scrFast", "micFab", "micfab", "lumepos", "dotaOpen", "deckAuto", "pcnotif", "wmode", "tkmode", "liqLight", "wclocks", "cdown", "calOnly", "pgbar", "pgnames", "pgidle", "appSw"]);
 /* KEYS:end */
 /* LAY:begin */
 function makeLayouts(store, rid, now, defaults) {
@@ -3801,7 +3839,7 @@ function makeFull(store, KEYS, lay, defaults, now) {
   const isObj = (o) => o && typeof o === "object" && !Array.isArray(o);
   const SHARED = KEYS.filter((k) => !EXCLUDE.includes(k));
   const G0 = [
-    { id: "home", label: "Início", keys: ["home", "homepg", "wclocks", "cdown", "calOnly"] },
+    { id: "home", label: "Início", keys: ["home", "homepg", "wclocks", "cdown", "calOnly", "pgbar", "pgnames", "pgidle", "appSw"] },
     { id: "menu", label: "Menu", keys: ["nav"] },
     { id: "look", label: "Aparência", keys: ["theme", "variant", "mode", "accent", "crt", "liqLight"] },
     { id: "idle", label: "Tela de espera", keys: ["idleMode", "dock", "wake", "land"] },
@@ -3810,7 +3848,7 @@ function makeFull(store, KEYS, lay, defaults, now) {
   const used = new Set(G0.flatMap((g) => g.keys));
   const GROUPS = G0.map((g) => ({ ...g, keys: g.keys.filter((k) => SHARED.includes(k)) })).filter((g) => g.keys.length)
     .concat([{ id: "other", label: "Outros", keys: SHARED.filter((k) => !used.has(k)) }]);   // chave nova da lista cai em Outros
-  const BOOL = ["snd", "vib", "wake", "liqLight", "micFab", "dotaOpen", "deckAuto", "pcnotif", "scrFast", "land", "calOnly"];
+  const BOOL = ["snd", "vib", "wake", "liqLight", "micFab", "dotaOpen", "deckAuto", "pcnotif", "scrFast", "land", "calOnly", "pgbar", "appSw"];
   const AL_B = ["net", "download", "export", "misplaced", "trello", "monday", "gpu", "cpu", "ram", "impGeneric", "impOutside", "impLink", "impUnident", "impBattery"], AL_V = ["gpuV", "cpuV", "ramV"];
   const unit = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
   const posMap = (v) => {
@@ -3841,6 +3879,8 @@ function makeFull(store, KEYS, lay, defaults, now) {
         return o;
       }
       case "mascot": return mascotLite(v);
+      case "pgidle": return [0, 1, 2, 5, 10].includes(v) ? v : undefined;
+      case "pgnames": return Array.isArray(v) ? v.slice(0, 3).map((x) => (typeof x === "string" ? x.slice(0, 20) : "")) : undefined;
       case "wclocks": return Array.isArray(v) ? v.filter((c) => c && typeof c.n === "string" && c.n.length <= 40 && typeof c.tz === "string" && c.tz.length <= 60 && /^[A-Za-z_]+(\/[A-Za-z_+\-0-9]+){0,2}$/.test(c.tz)).slice(0, 6).map((c) => ({ n: c.n, tz: c.tz })) : undefined;
       case "cdown": return isObj(v) && typeof v.name === "string" && v.name.length >= 1 && v.name.length <= 30 && /^\d{4}-\d{2}-\d{2}$/.test(v.date || "") ? { name: v.name, date: v.date } : undefined;
       default: return lay.validOne(k, v);
@@ -4072,7 +4112,7 @@ function autoNotice() {   // depois da troca automática: "Conectado em Casa" (u
   if (tab) store.set("tab", tab[1]);
   if (m || tab) history.replaceState(null, "", location.pathname);
 })();
-const prefs = { calOnly: store.get("calOnly", false), pcauto: store.get("pcauto", true), micFab: store.get("micFab", true), dotaOpen: store.get("dotaOpen", true), snd: store.get("snd", true), wake: store.get("wake", true), vib: store.get("vib", true), sens: store.get("sens", 1.8), tab: store.get("tab", "inicio") };
+const prefs = { pgbar: store.get("pgbar", false), pgidle: store.get("pgidle", 0), appSw: store.get("appSw", false), calOnly: store.get("calOnly", false), pcauto: store.get("pcauto", true), micFab: store.get("micFab", true), dotaOpen: store.get("dotaOpen", true), snd: store.get("snd", true), wake: store.get("wake", true), vib: store.get("vib", true), sens: store.get("sens", 1.8), tab: store.get("tab", "inicio") };
 
 // ---------------------------------------------------------------- formatação
 const fmtBytes = (n, rate) => {
@@ -5086,7 +5126,7 @@ bootLine(`Conectando pelo ${viaName()}…`);
 setTimeout(() => bootDone(true), 5000);   // sem PC: mostra o app com o aviso de conexão
 
 // ---------------------------------------------------------------- Painel
-const hist = { cpu: [], ram: [], gpu: [], down: [], up: [] };
+const hist = { cpu: [], ram: [], gpu: [], down: [], up: [], ping: [] };
 const HIST_N = 60;
 function pushHist(k, v) { const a = hist[k]; a.push(+v || 0); if (a.length > HIST_N) a.shift(); }
 function drawSpark(id, series, max) {
@@ -5108,6 +5148,7 @@ function drawSpark(id, series, max) {
 function renderStats() {
   const s = state.stats; if (!s) return;
   pushHist("cpu", s.cpu); pushHist("ram", s.ram_pct); pushHist("gpu", s.gpu?.util); pushHist("down", s.net_down); pushHist("up", s.net_up);
+  if (s.ping && s.ping.ok && Number.isFinite(s.ping.ms)) pushHist("ping", s.ping.ms); else hist.ping.length = 0;   // sem internet: o gráfico do ping recomeça (nunca um zero inventado)
   if (vis("dash")) drawSparks();
   $("clock").textContent = $("clock2").textContent = s.time.slice(0, 5);
   $("cpu").textContent = Math.round(s.cpu) + "%"; setBar("cpu-bar", s.cpu);
@@ -5139,7 +5180,7 @@ function renderStats() {
   $("g-fps-hint").classList.toggle("hidden", !ferr || !s.app_game);
   if (ferr) $("g-fps-hint").textContent = ferr === "perm" ? "Para ver o FPS, o PC precisa liberar o PresentMon uma vez (veja o README)." : "Para ver o FPS, instale o PresentMon Console no PC.";
   $("window").textContent = s.window || "Área de trabalho";
-  $("procs").innerHTML = (s.procs || []).map((p) => `<div class="row"><span>${gic(p.icon)}${esc(p.name)}</span><span>${p.cpu.toFixed(1)}% · ${fmtBytes(p.mem)}</span></div>`).join("");
+  $("procs").innerHTML = (s.procs || []).map((p) => `<div class="row" ${pkAttr(p)}><span>${gic(p.icon)}${esc(p.name)}</span><span>${p.cpu.toFixed(1)}% · ${fmtBytes(p.mem)}</span></div>`).join("");
   hydrateIcons($("procs"));
   $("disks").innerHTML = (s.disks || []).map((d) => `<div class="row"><span>${esc(d.name)}</span><span>${fmtBytes(d.used)} / ${fmtBytes(d.total)}</span></div>
     <div class="bar ${d.pct >= 90 ? "bad" : d.pct >= 75 ? "warn" : ""}" style="margin:0 0 8px"><i style="width:${d.pct}%"></i></div>`).join("");
@@ -5165,6 +5206,28 @@ function mediaPos() {
   let pos = m.pos; if (m.status === "playing") pos += (performance.now() - state.nowT) / 1000;
   return m.dur ? Math.min(pos, m.dur) : pos;
 }
+// Brilho na cor da capa: cor média (mais peso para as saturadas) de uma miniatura 8×8 da própria capa; sem capa, sem brilho; nada sai do aparelho
+const artC = new Map();
+function artGlow(el, url) {
+  if (!el) return;
+  const paint = (c) => { if (el._gu !== url) return; if (c) el.style.setProperty("--cov", c); else el.style.removeProperty("--cov"); el.classList.toggle("glow", !!c); };
+  el._gu = url || "";
+  if (!url) return paint("");
+  if (artC.has(url)) return paint(artC.get(url));
+  const im = new Image();
+  im.onload = () => {
+    let c = "";
+    try {
+      const cv = document.createElement("canvas"); cv.width = cv.height = 8; const x = cv.getContext("2d"); x.drawImage(im, 0, 0, 8, 8);
+      const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0, w = 0;
+      for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]), k = 0.05 + (mx - mn) / (mx || 1); r += d[i] * k; g += d[i + 1] * k; b += d[i + 2] * k; w += k; }
+      if (w) c = `rgb(${Math.round(r / w)}, ${Math.round(g / w)}, ${Math.round(b / w)})`;
+    } catch { c = ""; }
+    if (artC.size > 20) artC.delete(artC.keys().next().value);
+    artC.set(url, c); paint(c);
+  };
+  im.onerror = () => paint(""); im.src = url;
+}
 function renderNow() {
   const n = state.now || {}, m = n.media;
   if (m) {
@@ -5178,7 +5241,7 @@ function renderNow() {
     $("play-ico").innerHTML = ICON_PLAY; $("b-prev").disabled = $("b-next").disabled = false;
   }
   const art = m?.art && state.art[m.art];
-  $("art").style.backgroundImage = art ? `url(${art})` : "";
+  $("art").style.backgroundImage = art ? `url(${art})` : ""; artGlow($("art"), art);
   $("art").firstElementChild.style.display = art ? "none" : "";
   const v = n.volume;
   $("vol").disabled = !v;
@@ -6193,10 +6256,13 @@ function tkView(d) {
       ${pendList.length ? `<div class="tk-grp">${pendList.map(row).join("")}</div>` : ""}
       ${doneList.length ? `<div class="tk-h">Feitas · ${doneList.length}</div><div class="tk-grp">${doneList.map(row).join("")}</div>` : ""}
       ${total ? "" : '<div class="tk-empty">Nenhuma tarefa por aqui.</div>'}
-      <div class="tk-foot">Adicionar e editar: painel do PC</div>
+      <button class="btn tk-daily" data-tkdaily aria-pressed="${!!d.daily}">Zerar as feitas todo dia: ${d.daily ? "ligado" : "desligado"}</button>
+      <div class="tk-foot">Adicionar e editar: painel do PC${d.daily ? " · as feitas voltam a pendentes na virada do dia" : ""}</div>
     </div>`);
 }
-$("tk").onclick = (e) => { const r = e.target.closest(".trow[data-id]"); if (r) homeTaskToggle(r.dataset.id); };
+$("tk").onclick = (e) => {
+  if (e.target.closest("[data-tkdaily]")) { buzz(6); send("tasks.set_daily", { on: !(tasksData && tasksData.daily) }).then(renderTasks).catch((er) => { if (er.message !== "offline") toast(er.message, "bad"); }); return; }
+  const r = e.target.closest(".trow[data-id]"); if (r) homeTaskToggle(r.dataset.id); };
 $("tk").onkeydown = (e) => { const r = e.target.closest(".trow[data-id]"); if (r && (e.key === " " || e.key === "Enter")) { e.preventDefault(); homeTaskToggle(r.dataset.id); } };
 setInterval(loadTasks, 10000);   // também alimenta o selo da navegação
 
@@ -6519,7 +6585,7 @@ const HOME_W = {
       setText(hk(el, "pos"), m ? fmtTime(mediaPos()) : ""); setText(hk(el, "dur"), m && m.dur ? fmtTime(m.dur) : "");
       setText(hk(el, "app"), m?.app || "");
       const art = m?.art && state.art[m.art], a = hk(el, "art");
-      a.style.backgroundImage = art ? `url(${art})` : ""; a.classList.toggle("has", !!art);
+      a.style.backgroundImage = art ? `url(${art})` : ""; a.classList.toggle("has", !!art); artGlow(a, art);
       const pr = hk(el, "prog"), dur = m?.dur || 0; if (pr) setBarW(pr, dur ? (mediaPos() / dur) * 100 : 0, 101);
       el.querySelector('[data-a="play"] use').setAttribute("href", m?.status === "playing" ? "#ic-pause" : "#ic-play");
       const pv = el.querySelector('[data-a="prev"]'), nx = el.querySelector('[data-a="next"]');
@@ -6719,7 +6785,7 @@ Object.assign(HOME_W, {
     html(z) {
       if (z === "P") return '<div class="pq" data-clip><div class="hw-t"><span>Rede</span><span data-k="ping"></span></div><div class="hmain"><b data-k="dn"></b><span>↓</span></div><div class="hsub1" data-k="l2"></div><div class="pq-fill hchartbox" data-k="chart"></div><div class="hsub1" data-k="pk"></div></div>';
       if (z === "L") return '<div class="hw-t"><span>Rede</span><span data-k="ping"></span></div><div class="hl2"><div class="hl2-n"><div class="hmain"><b data-k="dn"></b><span>↓</span></div><div class="hsub1" data-k="l2"></div></div><div class="hchartbox" data-k="chart"></div></div>';
-      return '<div class="hw-t"><span>Rede</span><span data-k="ping"></span></div><div class="hchartbox" data-k="chart"></div><div class="hscale"><span>−60 s</span><span data-k="pk"></span><span>agora</span></div><div class="hlegs" data-k="legs"></div>';
+      return '<div class="hw-t"><span>Rede</span><span data-k="ping"></span></div><div class="hchartbox" data-k="chart"></div><div class="hscale"><span>−60 s</span><span data-k="pk"></span><span>agora</span></div><div class="hlegs" data-k="legs"></div><div class="hchartbox hfoot hping" data-k="pchart"></div>';
     },
     ready: () => !!state.stats,
     upd(el) {
@@ -6734,17 +6800,19 @@ Object.assign(HOME_W, {
       lineUpd(hk(el, "chart"), [{ data: hist.down, color: "--chart-down", fill: true }, { data: hist.up, color: "--chart-up" }], top, "Rede nos últimos 60 segundos");
       setText(hk(el, "pk"), "pico " + fmtBytes(top, true));
       setText(hk(el, "ping"), ping);
+      lineUpd(hk(el, "pchart"), [{ data: hist.ping, color: "--chart-gpu", fill: true }], 0, "Ping nos últimos 60 segundos");
       setHtml(hk(el, "legs"), `<div>${legend("--chart-down", "Baixando", fmtBytes(s.net_down, true))}</div><div>${legend("--chart-up", "Enviando", fmtBytes(s.net_up, true))}</div><div class="hw-sub">pico ${fmtBytes(top, true)}${ping ? " · ping " + ping : ""}</div>`);
     },
   },
   mem: {
     name: "Memória e discos", icon: "layers", sizes: "PALG", def: "A",
     html: (z) => z === "P" ? '<div class="pq" data-clip><div class="hw-t"><span>Memória</span></div><div class="hringbox pq-fill" data-k="ring"></div><div class="hsub1 hcen" data-k="txt"></div><div data-k="disk"></div></div>'
-      : `<div class="hw-t"><span>Memória</span><span data-k="txt"></span></div><div class="hmem"><div class="hringbox" data-k="ring"></div><div data-k="disks" data-fit></div></div>`,
+      : `<div class="hw-t"><span>Memória</span><span data-k="txt"></span></div><div class="hmem"><div class="hringbox" data-k="ring"></div><div data-k="disks" data-fit></div></div><div class="hchartbox hfoot" data-k="rchart"></div>`,
     ready: () => !!state.stats,
     upd(el) {
       const s = state.stats, z = el.dataset.z;
       setText(hk(el, "txt"), `${fmtBytes(s.ram_used)} / ${fmtBytes(s.ram_total)}`);
+      if (z !== "P") lineUpd(hk(el, "rchart"), [{ data: hist.ram, color: "--chart-mem", fill: true }], 100, "Memória em uso nos últimos 60 segundos");
       ringUpd(hk(el, "ring"), s.ram_pct, "--chart-mem", Math.round(s.ram_pct) + "%", z === "P" ? "" : "em uso", `Memória em uso: ${Math.round(s.ram_pct)}%`);
       if (z === "P") { const dk = (s.disks || []).reduce((a, d) => (!a || d.pct > a.pct ? d : a), null); setHtml(hk(el, "disk"), dk ? `<div class="hmeter" title="${esc(fmtBytes(dk.used))} / ${esc(fmtBytes(dk.total))}"><span>${esc(dk.name)}</span><div class="hbar${dk.pct >= 90 ? " bad" : ""}"><i style="width:${Math.round(dk.pct)}%"></i></div><b>${Math.round(dk.pct)}%</b></div>` : ""); return; }
       setHtml(hk(el, "disks"), (s.disks || []).slice(0, el.closest(".pager") && (z === "A" || z === "G") ? 8 : z === "L" ? 2 : z === "G" ? 4 : 3).map((d) => `<div class="hmeter" title="${esc(fmtBytes(d.used))} / ${esc(fmtBytes(d.total))}"><span>${esc(d.name)}</span><div class="hbar${d.pct >= 90 ? " bad" : ""}"><i style="width:${Math.round(d.pct)}%"></i></div><b>${Math.round(d.pct)}%</b></div>`).join(""));
@@ -6825,14 +6893,14 @@ Object.assign(HOME_W, {
     upd(el) {
       const z = el.dataset.z, ps = state.stats.procs || [];
       if (z === "P") {
-        setHtml(hk(el, "list"), ps.slice(0, 5).map((p) => `<div class="hproc"><span>${gic(p.icon)}${esc(p.name)}</span><span>${p.cpu.toFixed(0)}%</span><div class="hbar" style="--c:var(--chart-cpu)"><i style="width:${Math.max(2, Math.min(100, p.cpu))}%"></i></div></div>`).join("") || '<div class="hw-na">Sem dados</div>');
+        setHtml(hk(el, "list"), ps.slice(0, 5).map((p) => `<div class="hproc" ${pkAttr(p)}><span>${gic(p.icon)}${esc(p.name)}</span><span>${p.cpu.toFixed(0)}%</span><div class="hbar" style="--c:var(--chart-cpu)"><i style="width:${Math.max(2, Math.min(100, p.cpu))}%"></i></div></div>`).join("") || '<div class="hw-na">Sem dados</div>');
         hydrateIcons(hk(el, "list")); return;
       }
       if (z === "L") {
-        setHtml(hk(el, "list"), ps.slice(0, 3).map((p) => `<div class="hp3"><b>${p.cpu.toFixed(0)}%</b><span>${gic(p.icon)}${esc(p.name)}</span><small>${fmtBytes(p.mem)}</small></div>`).join("") || '<div class="hw-na">Sem dados</div>');
+        setHtml(hk(el, "list"), ps.slice(0, 3).map((p) => `<div class="hp3" ${pkAttr(p)}><b>${p.cpu.toFixed(0)}%</b><span>${gic(p.icon)}${esc(p.name)}</span><small>${fmtBytes(p.mem)}</small></div>`).join("") || '<div class="hw-na">Sem dados</div>');
         hydrateIcons(hk(el, "list")); return;
       }
-      setHtml(hk(el, "list"), ps.slice(0, z === "G" ? 8 : 5).map((p) => `<div class="hproc"><span>${gic(p.icon)}${esc(p.name)}</span><span>${p.cpu.toFixed(1)}% · ${fmtBytes(p.mem)}</span><div class="hbar" style="--c:var(--chart-cpu)"><i style="width:${Math.max(2, Math.min(100, p.cpu))}%"></i></div></div>`).join("") || '<div class="hw-na">Sem dados</div>');
+      setHtml(hk(el, "list"), ps.slice(0, z === "G" ? 8 : 5).map((p) => `<div class="hproc" ${pkAttr(p)}><span>${gic(p.icon)}${esc(p.name)}</span><span>${p.cpu.toFixed(1)}% · ${fmtBytes(p.mem)}</span><div class="hbar" style="--c:var(--chart-cpu)"><i style="width:${Math.max(2, Math.min(100, p.cpu))}%"></i></div></div>`).join("") || '<div class="hw-na">Sem dados</div>');
       hydrateIcons(hk(el, "list"));
     },
   },
@@ -7600,6 +7668,87 @@ $("tf-cd-save").onclick = () => {
 $("tf-cd-clear").onclick = () => { buzz(6); store.del("cdown"); tfCdRender(); homeUpd("countdown"); };
 bindSwitch("sw-calonly", "calOnly", () => { try { homeBuild(); } catch {} });
 tfSetRender(); tfCdRender();
+
+// ---- Encerrar processo (só com "Permitir encerrar programas" ligado no painel do PC; o servidor recusa o resto e nunca mexe em processo do sistema)
+const pkOn = () => !!(typeof welcome === "object" && welcome && welcome.proc_kill);
+const pkAttr = (p) => (pkOn() && Number.isInteger(p.pid) ? `data-pk="${p.pid}" data-pn="${esc(p.name)}" role="button" tabindex="0"` : "");
+const pkx = { pid: 0, name: "", armed: "", t: 0 };
+function pkClose() { clearTimeout(pkx.t); pkx.armed = ""; $("pksheet").classList.add("hidden"); }
+function pkPaint() {
+  const one = $("pk-one"), all = $("pk-all");
+  one.textContent = pkx.armed === "one" ? "Toque de novo para encerrar" : "Encerrar esta"; one.classList.toggle("armed", pkx.armed === "one");
+  all.textContent = pkx.armed === "all" ? "Toque de novo para encerrar todas" : "Encerrar todas";  all.classList.toggle("armed", pkx.armed === "all");
+}
+function pkOpen(pid, name) {
+  pkx.pid = pid; pkx.name = name; pkx.armed = ""; $("pk-name").textContent = name; pkPaint(); $("pksheet").classList.remove("hidden"); $("pk-one").focus({ preventScroll: true });
+}
+async function pkGo(kind) {
+  if (pkx.armed !== kind) { pkx.armed = kind; buzz(8); pkPaint(); clearTimeout(pkx.t); pkx.t = setTimeout(() => { pkx.armed = ""; pkPaint(); }, 4000); return; }   // 2 toques: o 1º só arma
+  const pid = pkx.pid, name = pkx.name; pkClose(); buzz(14);
+  try { const r = await send("proc.kill", { pid, name, all: kind === "all" }); toast(r.killed === 1 ? "Programa encerrado" : r.killed + " processos encerrados", "ok"); }
+  catch (e) { if (e.message !== "offline") toast(e.message, "bad"); }
+}
+$("pk-one").onclick = () => pkGo("one"); $("pk-all").onclick = () => pkGo("all"); $("pk-x").onclick = pkClose;
+$("pksheet").addEventListener("click", (e) => { if (e.target === $("pksheet")) pkClose(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("pksheet").classList.contains("hidden")) pkClose(); });
+document.addEventListener("click", (e) => {
+  const r = e.target.closest("[data-pk]"); if (!r || !pkOn() || $("home").classList.contains("editing")) return;
+  pkOpen(+r.dataset.pk, r.dataset.pn);
+});
+
+// ---- Páginas do Início: nomes, visão geral (segurar nos pontinhos) e volta à primeira página depois de X min parado
+const pgNames = () => { const v = store.get("pgnames", []); return Array.isArray(v) ? v : []; };
+const pgName = (i) => (typeof pgNames()[i] === "string" && pgNames()[i].trim() ? pgNames()[i].trim() : "Página " + (i + 1));
+function pgGo(i) { const root = $("home"); root.scrollTo({ left: i * root.clientWidth, behavior: REDUCED ? "auto" : "smooth" }); }
+function pgOvOpen() {
+  if (!homePk || homePk.pages < 2 || ed.on) return;
+  const cur = Math.max(0, Math.min(homePk.pages - 1, Math.round($("home").scrollLeft / Math.max(1, $("home").clientWidth))));
+  $("pgov-list").innerHTML = Array.from({ length: homePk.pages }, (_, p) => {
+    const ws = homeList.filter((w) => w.page === p).map((w) => HOME_W[w.id].name);
+    return `<button class="pgov-p${p === cur ? " cur" : ""}" data-pg="${p}"><b>${esc(pgName(p))}</b><span>${ws.length ? esc(ws.join(" · ")) : "Vazia"}</span></button>`;
+  }).join("");
+  $("pgov").classList.remove("hidden"); $("pgov-list").children[cur].focus({ preventScroll: true });
+}
+const pgOvClose = () => $("pgov").classList.add("hidden");
+$("pgov-x").onclick = pgOvClose;
+$("pgov").addEventListener("click", (e) => { const b = e.target.closest("[data-pg]"); if (b) { buzz(8); pgGo(+b.dataset.pg); } if (b || e.target === $("pgov")) pgOvClose(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("pgov").classList.contains("hidden")) pgOvClose(); });
+const pgHold = { t: 0, fired: false };
+$("home-dots").addEventListener("pointerdown", (e) => { if (!e.target.closest("[data-pg]")) return; pgHold.fired = false; clearTimeout(pgHold.t); pgHold.t = setTimeout(() => { pgHold.fired = true; buzz(14); pgOvOpen(); }, 500); });
+for (const ev of ["pointerup", "pointercancel", "pointerleave"]) $("home-dots").addEventListener(ev, () => clearTimeout(pgHold.t));
+$("home-dots").addEventListener("click", (e) => { if (pgHold.fired) { e.stopImmediatePropagation(); pgHold.fired = false; } }, true);   // o toque longo já abriu a visão geral
+$("home-dots").addEventListener("contextmenu", (e) => e.preventDefault());
+let pgBack = 0;
+setInterval(() => {   // parado há X min: volta ao Início, primeira página (nunca com a tela de espera ligada ou editando)
+  if (!prefs.pgidle || idleOn || ed.on || document.hidden || Date.now() - idleT < prefs.pgidle * 60000 || Date.now() - pgBack < prefs.pgidle * 60000) return;
+  if (vis("inicio") && !(homePk && $("home").scrollLeft > 4)) return;   // já está na primeira página do Início
+  pgBack = Date.now();
+  if (!vis("inicio")) showView("inicio", true);
+  if (homePk) { $("home").scrollTo({ left: 0, behavior: "auto" }); store.set("homepg", { ...homePg(), [homeMode()]: 0 }); }
+}, 5000);
+bindSwitch("sw-pgbar", "pgbar", () => { if (vis("inicio")) homeBuild(); });
+for (let i = 0; i < 3; i++) {
+  const el = $("pgn-" + i); el.value = pgNames()[i] || "";
+  el.onchange = () => { store.set("pgnames", [0, 1, 2].map((k) => (k === i ? el.value.trim().slice(0, 20) : pgNames()[k] || ""))); if (vis("inicio")) homeBuild(); };
+}
+$("pg-idle").value = String(prefs.pgidle); $("pg-idle").onchange = () => { prefs.pgidle = +$("pg-idle").value; store.set("pgidle", prefs.pgidle); };
+// ---- Troca de tela pelo programa em foco (desligada por padrão): aviso de 3 s com Ficar / Ir agora; nunca troca se mexeu nos últimos 10 s
+const SW_QUIET_MS = 10000;
+const swc = { t: 0, n: 0, idx: -1 };
+function swHide() { clearInterval(swc.t); swc.t = 0; $("sw-chip").classList.add("hidden"); }
+function swNow() { const i = swc.idx; swHide(); prefs.deckPage = i; store.set(pk("deckPage"), i); showView("deck"); }
+function swOffer(idx, name) {
+  if (!prefs.appSw || vis("deck") || idleOn || deckEdit || Date.now() - idleT < SW_QUIET_MS) return;   // mexeu há pouco: nada de oferta
+  swHide(); swc.idx = idx; swc.n = 3;
+  const paint = () => { $("sw-txt").textContent = `Trocando para ${name} em ${swc.n}…`; }; paint();
+  $("sw-chip").classList.remove("hidden"); swc.at = Date.now();
+  swc.t = setInterval(() => {
+    if (--swc.n <= 0) { swHide(); if (idleT > swc.at) return; swNow(); return; }   // mexeu (fora do aviso) enquanto contava: cancela e não troca
+    paint();
+  }, 1000);
+}
+$("sw-stay").onclick = swHide; $("sw-go").onclick = swNow;
+bindSwitch("sw-appsw", "appSw", () => { lastApp = null; if (!prefs.appSw) swHide(); });
 // Widget do Início: as <img> só são refeitas quando a assinatura muda; a cada segundo só os textos (data-w)
 // Widget Dota (mesma estética da aba Dota: medalha com brilho, anel de vitória, bolinhas, partidas com faixa e barras dos heróis; só campos que a aba já recebe)
 const DW = { P: { b: 48, r: 0, h: [64, 36], m: [56, 32], it: [24, 18] }, A: { b: 56, r: 68, h: [104, 58], m: [72, 40], it: [22, 16] }, L: { b: 48, r: 56, h: [104, 58], m: [72, 40], it: [22, 16] }, G: { b: 72, r: 80, h: [112, 63], m: [72, 40], it: [22, 16] } };
@@ -7900,7 +8049,8 @@ function homeBuild() {
 function homeDots(n, cur) {
   homeFxPg = cur;
   const d = $("home-dots"); d.classList.toggle("hidden", !n);
-  d.innerHTML = Array.from({ length: n }, (_, i) => `<button data-pg="${i}" aria-label="Página ${i + 1} de ${n}"${i === cur ? ' aria-current="true"' : ""}><i></i></button>`).join("");
+  d.classList.toggle("named", !!prefs.pgbar); $("t-inicio").classList.toggle("pgbar", !!(prefs.pgbar && n > 1));
+  d.innerHTML = Array.from({ length: n }, (_, i) => `<button data-pg="${i}" aria-label="${esc(pgName(i))}, página ${i + 1} de ${n}"${i === cur ? ' aria-current="true"' : ""}>${prefs.pgbar ? `<span>${esc(pgName(i))}</span>` : "<i></i>"}</button>`).join("");
 }
 var homeFxPg = -1; let homeScrollT = 0;
 function fxPage(i) {   // Líquido: a página do Início que acabou de assentar respira (fade + escala 0,985 → 1)
@@ -8448,14 +8598,22 @@ function pageButtons(pg) {
   if (pg.auto === "shortcuts") return (welcome.shortcuts || []).map((x) => ({ label: x.name, type: "shortcut", value: x.id }));
   return pg.buttons || [];
 }
+// Botão liga/desliga com estado: só as ações cujo estado o PC já informa (mic.toggle = mudo do microfone, media.mute = mudo do PC); sem dado, sem marca
+const DECK_ST = {
+  "mic.toggle": () => (state.stats && state.stats.mic ? { on: !!state.stats.mic.muted, t: state.stats.mic.muted ? "mudo" : "ligado" } : null),
+  "media.mute": () => (state.now && state.now.volume ? { on: !!state.now.volume.muted, t: state.now.volume.muted ? "mudo" : "com som" } : null),
+};
+const deckStOf = (b) => (b && b.type === "action" && DECK_ST[b.value] ? DECK_ST[b.value]() : null);
+let deckStSig = "";
 function renderDeck() {
   const pages = deckPages(); if (!pages.length) return;
   prefs.deckPage = Math.max(0, Math.min(prefs.deckPage, pages.length - 1));
   $("deck-pages").innerHTML = pages.map((pg, i) => `<button class="chip2${i === prefs.deckPage ? " on" : ""}" data-page="${i}"${i === deckFocusPage ? ' aria-label="' + esc(pg.name) + ', aberta pelo programa em foco"' : ""}>${esc(pg.name)}${i === deckFocusPage ? '<i class="pdot" aria-hidden="true"></i>' : ""}</button>`).join("")
     + (deckEdit ? '<button class="chip2 add" data-page="new">+ Página</button>' : "");
   const pg = pages[prefs.deckPage], btns = pageButtons(pg);
-  let html = btns.map((b, i) => `<button class="dbtn${b.confirm ? " warn" : ""}" data-i="${i}"${b.color ? ` style="--c:${esc(b.color)};--ic:${esc(b.color)}"` : ""}>
-    <span class="di">${deckGlyph(b)}</span><span class="dl">${esc(deckName(b))}</span>${deckKeys(b) ? `<span class="dsc">${esc(deckKeys(b))}</span>` : ""}</button>`).join("");
+  deckStSig = btns.map((b) => { const t = deckStOf(b); return t ? t.t : ""; }).join("|");
+  let html = btns.map((b, i) => { const st = deckStOf(b); return `<button class="dbtn${b.confirm ? " warn" : ""}" data-i="${i}"${st ? ` data-st="${st.on ? "on" : "off"}" aria-pressed="${st.on}"` : ""}${b.color ? ` style="--c:${esc(b.color)};--ic:${esc(b.color)}"` : ""}>
+    <span class="di">${deckGlyph(b)}</span><span class="dl">${esc(deckName(b))}</span>${st ? `<span class="dst">${esc(st.t)}</span>` : ""}${deckKeys(b) ? `<span class="dsc">${esc(deckKeys(b))}</span>` : ""}</button>`; }).join("");
   if (deckEdit && !pg.auto) html += '<button class="dbtn add" data-i="new"><span class="di">+</span><span class="dl">Novo botão</span></button>';
   const dIcons = btns.map((b) => (b.type === "shortcut" ? (welcome.shortcuts || []).find((x) => x.id === b.value)?.icon : null));
   if (deckEdit && pg.auto) html += '<div class="empty full">Esta página mostra os programas do config.json do PC — edite lá.</div>';
@@ -8466,6 +8624,12 @@ function renderDeck() {
   $("deck-edit").textContent = deckEdit ? "Pronto" : "Editar";
   $("deck-editbar").classList.toggle("hidden", !deckEdit);
 }
+setInterval(() => {   // o estado muda no PC (ou em outro aparelho): refaz só quando a marca muda
+  if (!vis("deck") || deckEdit || !deckData) return;
+  const pg = deckPages()[prefs.deckPage]; if (!pg) return;
+  const sig = pageButtons(pg).map((b) => { const t = deckStOf(b); return t ? t.t : ""; }).join("|");
+  if (sig !== deckStSig) renderDeck();
+}, 1000);
 $("deck-pages").onclick = (e) => {
   const b = e.target.closest("[data-page]"); if (!b) return; buzz(8);
   if (b.dataset.page === "new") return editPage(-1);
@@ -8607,6 +8771,7 @@ function deckFollow(s) {
   let i = !s.app ? -1 : pages.findIndex((p) => (p.apps || []).includes(s.app));
   if (i < 0 && s.app && s.app_game) i = pages.findIndex((p) => (p.apps || []).includes("@jogo"));
   const dot = deckFocusPage !== i; deckFocusPage = i;
+  if (s.app && i >= 0) swOffer(i, pages[i].name || "Botões");
   if (prefs.deckAuto && !deckEdit && s.app && i >= 0 && i !== prefs.deckPage) { prefs.deckPage = i; renderDeck(); }
   else if (dot) renderDeck();
 }
@@ -9266,6 +9431,12 @@ function renderDock() {
   $("dk-media").textContent = md && md.status === "playing" ? `> ${md.title}${md.artist ? " / " + md.artist : ""}`
     : g ? `Jogando ${g.name}, ${humanDur(g.elapsed + (performance.now() - state.gamesT) / 1000)}${s.fps?.fps != null ? `, ${s.fps.fps} FPS` : ""}` : "";
   $("dk-extra").textContent = [s.mic?.muted ? "Microfone do PC no mudo" : "", s.timer ? `${s.timer.label} em ${fmtTime(s.timer.left)}` : ""].filter(Boolean).join("   ");
+  // clima e linha de status (PC, conexão, bateria do mouse, cota do Claude): só o que existe agora; sem dado a parte some
+  const c = wx.d && wx.d.place && wx.d.current;
+  $("dk-wx").textContent = c && Number.isFinite(c.temp) ? [wxT(c.temp) + "C", c.text, wx.d.place.name, wx.d.stale && wx.d.updated_at ? "desde " + wxAt(wx.d) : ""].filter(Boolean).join(" · ") : "";
+  const mouse = bat.d && Array.isArray(bat.d.items) ? bat.d.items.find((x) => x.kind === "mouse" && Number.isFinite(x.pct)) : null;
+  const q = cld.d && cld.d.on && cld.d.quota_on && cld.d.quota && cld.d.quota.state === "ok" ? (cld.d.quota.windows || []).find((w) => w.pct != null) : null;
+  $("dk-status").textContent = [PCL.active().name, ws && ws.readyState === 1 ? "conectado" : "sem conexão", mouse ? `mouse ${Math.round(mouse.pct)}%${mouse.charging ? " ⚡" : ""}` : "", q ? `Claude ${q.label} ${Math.round(q.pct)}%` : ""].filter(Boolean).join(" · ");
   if (Date.now() - dockMoveT > 60000) {   // desloca um pouco a cada minuto para não marcar a tela
     dockMoveT = Date.now();
     $("dk").style.transform = `translate(${(Math.random() * 4 - 2).toFixed(1)}vw, ${(Math.random() * 4 - 2).toFixed(1)}vh)`;
@@ -10846,7 +11017,7 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
     const body = h("div"), msg = h("span", { class: "pn-dim" });
     let dp = null; const dForm = { steam: "", msg: "", bad: false };
     main.append(h("section", {}, h("h1", {}, "Ajustes"), h("p", { class: "pn-sub" }, "Opções do servidor no PC."), body));
-    const KEYS = ["upload_dir", "downloads_dir", "allow_power", "shutdown_delay_s", "idle_min", "notif_ignore", "shortcuts", "export_watch", "misplaced_min", "unident_notice", "important", "backup_dir", "pc_name", "remote_base", "allowed_origins", "repo_dir"];
+    const KEYS = ["upload_dir", "downloads_dir", "allow_power", "allow_proc_kill", "shutdown_delay_s", "idle_min", "notif_ignore", "shortcuts", "export_watch", "misplaced_min", "unident_notice", "important", "backup_dir", "pc_name", "remote_base", "allowed_origins", "repo_dir"];
     const dirty = () => KEYS.filter((k) => JSON.stringify(vals[k]) !== JSON.stringify(orig[k]));
     const pickDir = async (k) => { try { const f = await call("pick_folder", {}, 600000); if (f) { vals[k] = f; render(); } } catch (e) { fail(e); } };
     const slug = (name) => { let b = name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36) || "programa", id = b, n = 2; const ids = new Set(vals.shortcuts.map((s) => s.id)); while (ids.has(id)) id = b + "-" + n++; return id; };
@@ -11236,6 +11407,7 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
         h("div", { class: "pn-h" }, "Pastas"), h("div", { class: "pn-card" }, dirRow("upload_dir", "Arquivos enviados pelo celular"), dirRow("downloads_dir", "Pasta vigiada (download concluído)")),
         h("div", { class: "pn-h" }, "Energia"), h("div", { class: "pn-card" },
           h("div", { class: "pn-row" }, h("div", { class: "pn-grow", id: "lb-power" }, "Permitir desligar, reiniciar e suspender pelo celular"), h("button", { class: "pn-sw", type: "button", role: "switch", "aria-checked": !!vals.allow_power, "aria-labelledby": "lb-power", onclick: () => { vals.allow_power = !vals.allow_power; render(); } })),
+          h("div", { class: "pn-row" }, h("div", { class: "pn-grow", id: "lb-pk" }, "Permitir encerrar programas pelo celular", h("div", { class: "pn-faint" }, "Desligado por padrão. Nunca encerra processos do sistema nem o Companion.")), h("button", { class: "pn-sw", type: "button", role: "switch", "aria-checked": !!vals.allow_proc_kill, "aria-labelledby": "lb-pk", onclick: () => { vals.allow_proc_kill = !vals.allow_proc_kill; render(); } })),
           h("div", { class: "pn-row", style: "margin-top:10px" }, h("label", { class: "pn-grow", for: "st-delay" }, "Atraso antes de desligar (segundos)"), h("input", { id: "st-delay", class: "pn-in num", type: "number", min: 0, max: 600, step: 5, value: vals.shutdown_delay_s, onchange: (e) => { const n = parseInt(e.target.value, 10); vals.shutdown_delay_s = Number.isFinite(n) ? n : orig.shutdown_delay_s; render(); } }))),
         h("div", { class: "pn-h" }, "Trabalho"), h("div", { class: "pn-card" }, h("div", { class: "pn-row" }, h("label", { class: "pn-grow", for: "st-idle" }, "Parar de contar depois de (minutos parado)"), h("input", { id: "st-idle", class: "pn-in num", type: "number", min: 1, max: 30, value: vals.idle_min, onchange: (e) => { const n = parseInt(e.target.value, 10); vals.idle_min = Number.isFinite(n) ? n : orig.idle_min; render(); } })),
           h("div", { class: "pn-row", style: "margin-top:10px" }, h("label", { class: "pn-grow", for: "st-mis" }, "Avisar arquivo sem salvar ou fora das pastas de clientes depois de"),
