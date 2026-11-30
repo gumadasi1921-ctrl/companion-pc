@@ -2164,6 +2164,40 @@ header .host { display: none; }
 @container (max-width: 200px) { .hdota .dwhero .dthin { font-size: 18px; } .hdota .dwhero .dkda { font-size: 12px; } }
 .z-P .hdota .dwhero .dthin, .z-P .hdota .dwnm { font-size: 20px; }
 
+/* Claude Code (widgets Claude e Cota + cartão de permissão). Só variáveis do tema: vale no Moderno, Fallout e Líquido. */
+.cl-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
+.cl-r { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: baseline; min-width: 0; padding: 4px 0; border-top: 1px solid var(--p4); }
+.cl-r:first-child { border-top: 0; }
+.cl-r b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cl-r span { grid-column: 1; font-size: 12px; color: var(--p3t); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cl-r small { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 12px; color: var(--p3t); white-space: nowrap; }
+.cl-r.ask small { color: var(--alert, #f87168); font-weight: 600; }
+.cl-ask:empty { display: none; }
+.cl-askb { width: 100%; min-height: 44px; margin: 0 0 6px; border-radius: 10px; border: 1px solid var(--alert, #f87168); background: transparent; color: var(--alert, #f87168); font: inherit; font-weight: 600; cursor: pointer; }
+.hw[data-ask="1"] .hmain { color: var(--alert, #f87168); }
+.cl-l { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: 12px; align-items: center; }
+.cl-n { min-width: 0; }
+.cq-list { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.cq-l { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; }
+.cq-w { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; align-items: baseline; min-width: 0; }
+.cq-n { font-size: 13px; color: var(--p3t); } .cq-v { font: 700 20px/1 var(--font, var(--mono)); font-variant-numeric: tabular-nums; color: var(--p); }
+.cq-bar { grid-column: 1 / -1; display: block; height: 8px; border-radius: 4px; background: var(--surface-3, var(--p4)); overflow: hidden; }
+.cq-bar u { display: block; height: 100%; background: var(--bc, var(--p)); text-decoration: none; border-radius: 4px; }
+.cq-w small { grid-column: 1 / -1; font-size: 12px; color: var(--p3t); min-height: 1.2em; }
+.cq-ringbox { display: grid; place-items: center; container-type: size; overflow: hidden; } .cq-ringbox .bt-ring { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
+.cq-rp { position: relative; font: 700 22px/1 var(--font, var(--mono)); font-variant-numeric: tabular-nums; color: var(--p); }
+.cq-note:empty { display: none; }
+#cl-card { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 48; width: min(560px, calc(100vw - 16px)); box-sizing: border-box; display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--panel); border: 2px solid var(--accent, var(--p)); box-shadow: 0 6px 24px rgba(0,0,0,.35); max-height: calc(100vh - 16px - env(safe-area-inset-bottom, 0px)); }
+#cl-card.hidden { display: none; }
+#cl-card .clc-h { display: flex; align-items: center; gap: 8px; min-width: 0; } #cl-card .clc-h b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cl-card .clc-t { flex: none; font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--p3); color: var(--p3t); }
+#cl-card .clc-x { flex: none; min-width: 44px; min-height: 44px; margin: -6px -8px -6px 0; border: 0; background: none; color: var(--p3t); font-size: 22px; cursor: pointer; }
+#cl-card .clc-d { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--p4); font: 13px/1.35 var(--mono, monospace); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; color: var(--p); }
+#cl-card .clc-f { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } #cl-card .clc-c { flex: 1 1 160px; font-size: 12.5px; color: var(--p3t); min-width: 0; }
+#cl-card .clc-b { display: flex; gap: 8px; flex: none; margin-left: auto; }
+#cl-card .clc-b button { min-height: 48px; min-width: 96px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--p3); background: var(--bg); color: var(--p); font: inherit; font-weight: 600; cursor: pointer; }
+#cl-card .clc-b button[data-cl=allow] { background: var(--accent-fill, var(--p)); color: var(--on-accent, var(--bg)); border-color: transparent; }
+@media (max-height: 560px) { #cl-card { gap: 6px; padding: 8px 10px; } #cl-card .clc-d { max-height: 22vh; font-size: 12px; } }
 /* Lembretes: tela, formulário e faixa de alarme (nível Alta) */
 .rem-form { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px; border: 1px solid var(--p4); background: var(--panel); border-radius: 12px; }
 .rem-form.hidden { display: none; } .rem-form label { display: grid; gap: 4px; font-size: 13px; color: var(--p3t); } .rem-form .fi, .rem-form select { width: 100%; box-sizing: border-box; min-height: 44px; }
@@ -3002,6 +3036,7 @@ html.lm-still .rc-stage { animation: none; }
 <div id="imp-flash" aria-hidden="true"></div>
 <div id="lume-bal" class="hidden" role="status" aria-live="polite"></div>
 <div id="rem-alarm" class="hidden" role="alertdialog" aria-live="assertive" aria-label="Lembrete"></div>
+<div id="cl-card" class="hidden" role="alertdialog" aria-live="assertive" aria-label="Pedido de permissão do Claude Code"></div>
 
 <div class="overlay hidden" id="login">
   <form class="dialog" id="login-form">
@@ -4358,6 +4393,7 @@ function onMsg(m) {
     case "monday": mondaySet(m.d); break;
     case "reminders": remSet(m.d); break;
     case "battery": batSet(m.d); break;
+    case "claude": clSet(m.d); break;
     case "agenda": agSet(m.d); break;
     case "gameart": state.gameart = { [m.id]: "data:image/jpeg;base64," + m.jpg }; renderGames(); break;
     case "event": lumeEvent(m, () => {
@@ -6926,6 +6962,114 @@ Object.assign(HOME_W, {
   },
 });
 
+// ---------------------------------------------------------------- Claude Code (permissões pelo celular, sessões abertas e cota). Tudo desligado por padrão (painel do PC › Ajustes › Claude).
+// Só o que o servidor mandou: sem dado = "sem dado". Nada de texto de conversa; o comando/arquivo do cartão vem só do PC pareado.
+const cld = { d: null, off: 0, rx: 0, hid: new Set(), seen: new Set(), ping: 0 };
+const CLW = {   // puro: formatação e tom (sem DOM)
+  model(m) { return m ? String(m).replace(/^claude-/, "").replace(/-\d{8}$/, "").replace(/-(\d+)-(\d+)$/, " $1.$2").replace(/-(\d+)$/, " $1") : "sem dado"; },
+  tok(t) { if (!t) return "sem dado"; const n = (t.in || 0) + (t.out || 0); return n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " mi" : n >= 1e3 ? Math.round(n / 1e3) + " mil" : String(n); },
+  dur(s) { s = Math.max(0, Math.round(s)); const m = Math.ceil(s / 60); return m < 1 ? "agora" : m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") : Math.floor(m / 1440) + " d " + Math.floor((m % 1440) / 60) + " h"; },
+  tone(p) { return p >= 90 ? "lo" : p >= 70 ? "mid" : "ok"; },
+};
+const clNow = () => (Date.now() + cld.off) / 1000;
+function clSet(d) {
+  if (!d || typeof d !== "object") return;
+  cld.d = d; cld.rx = Date.now(); cld.off = (+d.now || 0) * 1000 - Date.now();
+  homeUpd("claude"); homeUpd("quota"); clCard(); clPing();
+}
+const clWant = (id) => homeList.some((w) => w.id === id);
+function clPing() {   // widget de cota na tela: pede ao PC (ele só consulta a Anthropic enquanto isso acontece)
+  if (document.hidden || !vis("inicio") || !clWant("quota") || !cld.d || !cld.d.on || !cld.d.quota_on || !ws || ws.readyState !== 1 || Date.now() - cld.ping < 55000) return;
+  cld.ping = Date.now(); send("claude.quota").catch(() => {});
+}
+setInterval(() => { if (document.hidden || !cld.d || !cld.d.on) return; homeUpd("claude"); homeUpd("quota"); clPing(); }, 30000);
+function clRows(d, n) {
+  if (!d.sessions.length) return `<div class="hw-na">${d.sessions_ok === false ? "Pasta do Claude Code não encontrada" : "Nenhuma sessão aberta"}</div>`;
+  return d.sessions.slice(0, n).map((s) => `<div class="cl-r${s.pending ? " ask" : ""}"><b>${esc(s.project || "sem dado")}</b><span>${esc(CLW.model(s.model))} · ${CLW.tok(s.tokens)}</span><small>${s.pending ? "pede permissão" : "há " + CLW.dur(clNow() - s.last)}</small></div>`).join("");
+}
+Object.assign(HOME_W, {
+  claude: {
+    name: "Claude", icon: "wand-sparkles", sizes: "PALG", def: "A",
+    html(z) {
+      const head = '<div class="hw-t"><span>Claude</span><span data-k="cnt"></span></div>';
+      if (z === "P") return `<div class="pq" data-clip>${head}<div class="hmain" data-k="big"></div><div class="hsub1" data-k="sub"></div></div>`;
+      if (z === "L") return `<div class="cl-l"><div class="cl-n"><div class="hmain" data-k="big"></div><div class="hsub1" data-k="sub"></div></div><div class="cl-list" data-k="list" data-clip></div></div>`;
+      return `${head}<div class="cl-ask" data-k="ask"></div><div class="cl-list" data-k="list" data-fit></div>`;
+    },
+    ready: () => !!cld.d,
+    upd(el) {
+      const z = el.dataset.z, d = cld.d;
+      el.dataset.ask = d.on && d.pending.length ? "1" : "";
+      if (!d.on) { for (const k of ["big", "sub", "list", "ask"]) { const x = hk(el, k); if (x) setHtml(x, ""); } setHtml(hk(el, "list") || hk(el, "big"), '<div class="hw-na">Desligado. Ligue em Ajustes › Claude no painel do PC.</div>'); setText(hk(el, "cnt"), ""); return; }
+      const np = d.pending.length, ns = d.sessions.length, n = el.closest(".pager") ? 8 : { P: 1, A: 3, L: 2, G: 5 }[z];
+      setText(hk(el, "cnt"), np ? np + " pedindo" : ns ? ns + (ns === 1 ? " sessão" : " sessões") : "");
+      if (z === "P") {
+        setText(hk(el, "big"), np ? String(np) : String(ns));
+        setText(hk(el, "sub"), np ? (np === 1 ? "pedido de permissão" : "pedidos de permissão") : ns === 1 ? "sessão aberta" : "sessões abertas");
+        return;
+      }
+      if (z === "L") { setText(hk(el, "big"), np ? np + " pedindo" : String(ns)); setText(hk(el, "sub"), np ? "toque para responder" : ns === 1 ? "sessão aberta" : "sessões abertas"); setHtml(hk(el, "list"), clRows(d, n)); return; }
+      setHtml(hk(el, "ask"), np ? `<button type="button" class="cl-askb" data-cl-open>${np === 1 ? "1 pedido de permissão" : np + " pedidos de permissão"} · responder</button>` : "");
+      setHtml(hk(el, "list"), clRows(d, n));
+    },
+  },
+  quota: {
+    name: "Cota Claude", icon: "gauge", sizes: "PALG", def: "A",
+    html(z) {
+      const head = '<div class="hw-t"><span>Cota Claude</span><span data-k="cnt"></span></div>';
+      if (z === "P") return `<div class="pq" data-clip>${head}<div class="pq-fill cq-ringbox" data-k="ring"></div><div class="hsub1" data-k="sub"></div></div>`;
+      if (z === "L") return '<div class="cq-l" data-k="list"></div>';
+      return `${head}<div class="cq-list" data-k="list" data-fit></div><div class="hsub1 cq-note" data-k="sub"></div>`;
+    },
+    ready: () => !!cld.d,
+    upd(el) {
+      const z = el.dataset.z, d = cld.d, q = d.on && d.quota_on ? d.quota : null;
+      const msg = (t) => { for (const k of ["list", "ring", "sub"]) { const x = hk(el, k); if (x) setHtml(x, ""); } setHtml(hk(el, "list") || hk(el, "ring"), `<div class="hw-na">${t}</div>`); setText(hk(el, "cnt"), ""); };
+      if (!d.on || !d.quota_on) return msg("Desligada. Ligue em Ajustes › Claude no painel do PC.");
+      const bad = { nologin: "Claude Code sem login neste PC", expired: "Login do Claude Code expirou. Abra o Claude Code no PC.", refused: "A Anthropic recusou o login do Claude Code", limit: "Limite de consultas. Tentando de novo em breve.", net: "Sem resposta da Anthropic", pending: "Consultando…" };
+      const wins = q.windows || [], any = wins.some((w) => w.pct != null);
+      if (!any) return msg(bad[q.state] || "sem dado");
+      const now = clNow(), stale = q.state === "stale";
+      setText(hk(el, "cnt"), stale ? "desatualizado" : "");
+      const note = stale ? `desatualizado · última leitura há ${CLW.dur(now - q.at)}` : "";
+      const one = (w) => w.pct == null ? `<div class="cq-w"><span class="cq-n">${w.label}</span><span class="cq-v">sem dado</span></div>`
+        : `<div class="cq-w t-${CLW.tone(w.pct)}"><span class="cq-n">${w.label}</span><span class="cq-v">${Math.round(w.pct)}%</span><i class="cq-bar"><u style="width:${w.pct}%"></u></i><small>${w.eta ? "acaba em " + CLW.dur(w.eta - now) : w.resets ? "reinicia em " + CLW.dur(w.resets - now) : ""}</small></div>`;
+      if (z === "P") {
+        const w = wins[0], r = 42, C = 2 * Math.PI * r, p = w.pct == null ? 0 : w.pct;
+        setHtml(hk(el, "ring"), `<span class="bt-ring t-${CLW.tone(p)}" role="img" aria-label="${w.label}: ${w.pct == null ? "sem dado" : Math.round(p) + "%"}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bt-t" cx="50" cy="50" r="${r}"/><circle class="bt-f" cx="50" cy="50" r="${r}" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C * (1 - p / 100)).toFixed(1)}" transform="rotate(-90 50 50)"/></svg><b class="cq-rp">${w.pct == null ? "–" : Math.round(p) + "%"}</b></span>`);
+        setText(hk(el, "sub"), stale ? "desatualizado" : w.label);
+        return;
+      }
+      if (z === "L") { setHtml(hk(el, "list"), wins.map(one).join("")); return; }
+      setHtml(hk(el, "list"), wins.map(one).join(""));
+      setText(hk(el, "sub"), note);
+    },
+  },
+});
+// ---- cartão de permissão (celular deitado e em pé): projeto, ferramenta, comando/arquivo, Negar / Permitir
+const clCardEl = () => $("cl-card");
+function clCard() {
+  const el = clCardEl(), d = cld.d; if (!el) return;
+  const list = d && d.on ? d.pending.filter((p) => !cld.hid.has(p.id)) : [];
+  for (const p of list) if (!cld.seen.has(p.id)) { cld.seen.add(p.id); snd("note"); buzz(40); }
+  const p = list[0];
+  el.classList.toggle("hidden", !p); if (!p) { el.dataset.id = ""; return; }
+  el.dataset.id = p.id;
+  const left = Math.max(0, Math.round(p.ends_in - (Date.now() - cld.rx) / 1000)), more = list.length - 1;
+  el.innerHTML = `<div class="clc-h"><b>${esc(p.project || "sem dado")}</b><span class="clc-t">${esc(p.tool)}</span><button type="button" class="clc-x" data-cl="hide" aria-label="Fechar (responder no PC)">×</button></div>`
+    + `<pre class="clc-d${p.kind === "file" ? " file" : ""}">${p.detail ? esc(p.detail) : "sem detalhe"}</pre>`
+    + `<div class="clc-f"><span class="clc-c">${more ? `+${more} na fila · ` : ""}responda em <b data-clleft>${left}</b> s, senão pergunta no PC</span><span class="clc-b"><button type="button" data-cl="deny">Negar</button><button type="button" data-cl="allow">Permitir</button></span></div>`;
+}
+setInterval(() => { const e = $("cl-card"), l = e && e.querySelector("[data-clleft]"); if (!l || e.classList.contains("hidden") || !cld.d) return; const p = cld.d.pending.find((x) => x.id === e.dataset.id); if (p) l.textContent = Math.max(0, Math.round(p.ends_in - (Date.now() - cld.rx) / 1000)); }, 1000);
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cl], [data-cl-open]"); if (!b) return;
+  if (b.hasAttribute("data-cl-open")) { cld.hid.clear(); clCard(); return; }
+  const id = clCardEl().dataset.id, act = b.dataset.cl; if (!id) return;
+  if (act === "hide") { cld.hid.add(id); clCard(); return; }
+  buzz(); cld.hid.add(id); clCard();
+  send("claude.answer", { id, allow: act === "allow" }).then((r) => { if (r && r.ok === false) toast("Esse pedido já foi respondido", ""); }).catch((er) => { cld.hid.delete(id); clCard(); if (er.message !== "offline") toast(er.message, "bad"); });
+});
+
 // ---------------------------------------------------------------- Agenda (somente leitura; o servidor lê o .ics e manda só o necessário)
 const ag = { d: null, off: 0 };
 const agNow = () => Date.now() + ag.off;
@@ -7501,7 +7645,7 @@ $("home-dots").addEventListener("click", (e) => {
 });
 matchMedia("(orientation: landscape)").addEventListener("change", () => { if (vis("inicio")) homeBuild(); });
 // funcionalidade do servidor de que cada widget depende: sem ela neste PC o widget fica no lugar, com "indisponível neste PC"
-const HOME_NEEDS = { battery: "battery", agenda: "agenda", calendar: "agenda", reminders: "reminders", now: "media", work: "work", today: "work", games: "library", notif: "notif", trello: "trello", monday: "monday", pomo: "pomo", dota: "dota" };
+const HOME_NEEDS = { claude: "claude", quota: "claude", battery: "battery", agenda: "agenda", calendar: "agenda", reminders: "reminders", now: "media", work: "work", today: "work", games: "library", notif: "notif", trello: "trello", monday: "monday", pomo: "pomo", dota: "dota" };
 // Início em páginas (deitado/tablet): nos tamanhos A e G as listas ocupam a altura que sobra e mostram quantos itens couberem
 // (só dados que já existem; o que não cabe fica escondido com .fx e volta quando a altura cresce).
 const HW_FIT = "[data-fit], [data-clip]";
@@ -10419,7 +10563,7 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
 
   // ====================================================================== Ajustes
   function settingsView(main) {
-    let orig = null, vals = null, net = null, editSc = null, bk = {}, tr = {}, up = { info: {}, chk: null, busy: "", msg: "", bad: false }, agp = {}, md = {}, mdForm = { token: "", on: false, boards: [], info: null, msg: "" }, agForm = { url: "", on: false, notify_min: 5, msg: "" }, trForm = { key: "", token: "", on: false, msg: "", mode: "all", prefix: "", ws: "", ids: [], running: ["Em execução"], approved: ["Aprovar"], todo: { mode: "today", list_id: "", position: 1 }, info: null, open: null };
+    let orig = null, vals = null, net = null, editSc = null, bk = {}, tr = {}, clp = { hook: {}, busy: "", msg: "" }, up = { info: {}, chk: null, busy: "", msg: "", bad: false }, agp = {}, md = {}, mdForm = { token: "", on: false, boards: [], info: null, msg: "" }, agForm = { url: "", on: false, notify_min: 5, msg: "" }, trForm = { key: "", token: "", on: false, msg: "", mode: "all", prefix: "", ws: "", ids: [], running: ["Em execução"], approved: ["Aprovar"], todo: { mode: "today", list_id: "", position: 1 }, info: null, open: null };
     const body = h("div"), msg = h("span", { class: "pn-dim" });
     let dp = null; const dForm = { steam: "", msg: "", bad: false };
     main.append(h("section", {}, h("h1", {}, "Ajustes"), h("p", { class: "pn-sub" }, "Opções do servidor no PC."), body));
@@ -10654,6 +10798,39 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
           h("span", { class: "pn-faint", role: "status" }, agForm.msg)),
         h("div", { class: "pn-faint", style: "margin-top:6px" }, line));
     }
+    // ---- Claude Code: chaves (tudo desligado por padrão), hook em ~/.claude/settings.json, cota. O login do Claude Code só é lido neste PC.
+    const clSave = async (patch) => {
+      try { await call("config_save", { changes: { claude: { on: clp.on, perm_on: clp.perm_on, timeout_s: clp.timeout_s, away_only: clp.away_only, away_min: clp.away_min, quota_on: clp.quota_on, ...patch } } }); clp.msg = "Salvo."; await load(); }
+      catch (e) { clp.msg = e.message; render(); }
+    };
+    const clHook = async (op) => {
+      clp.busy = op; render();
+      try { const r = await call("claude_hook_" + op, {}, 20000); clp.hook = r; clp.msg = op === "install" ? "Hook instalado. Os hooks que você já tinha foram mantidos (cópia em settings.json.companion.bak)." : op === "remove" ? "Hook removido. Os outros hooks ficaram como estavam." : ""; }
+      catch (e) { clp.msg = e.message; }
+      clp.busy = ""; render();
+    };
+    function claudeCard() {
+      const hk = clp.hook || {}, sw = (id, label, key, sub) => h("div", { class: "pn-row", style: "margin-top:10px" }, h("div", { class: "pn-grow", id }, h("div", {}, label), sub ? h("div", { class: "pn-faint" }, sub) : null),
+        h("button", { class: "pn-sw", type: "button", role: "switch", "aria-checked": !!clp[key], "aria-labelledby": id, onclick: () => clSave({ [key]: !clp[key] }) }));
+      const hkLine = hk.error ? hk.error : !hk.exists ? "Ainda não existe settings.json do Claude Code." : hk.installed ? "Hook instalado" + (hk.current ? "." : " — com porta ou prazo diferentes dos de agora: instale de novo.") : hk.partial ? "Instalação incompleta: instale de novo." : "Hook não instalado.";
+      const q = clp.quota || {}, qLine = !clp.quota_on ? "Cota desligada." : q.state === "ok" ? "Cota: lendo normalmente." : q.state === "stale" ? "Cota: última leitura desatualizada." : q.state === "pending" || !q.state ? "Cota: ainda sem leitura (só consulta com um widget de cota na tela do celular)." : ({ nologin: "Cota: o Claude Code não está logado neste PC.", expired: "Cota: o login do Claude Code expirou (abra o Claude Code no PC).", refused: "Cota: a Anthropic recusou o login.", limit: "Cota: limite de consultas, aguardando.", net: "Cota: sem resposta da Anthropic." })[q.state] || "";
+      return h("div", { class: "pn-card" },
+        h("div", { class: "pn-faint" }, "Tudo desligado até você ligar. O celular mostra as sessões abertas (só projeto, modelo, horário e tokens: nunca o texto da conversa), a cota de uso e pede Permitir/Negar quando o Claude Code precisar de permissão. Sem celular ou sem resposta no prazo, o terminal pergunta como sempre."),
+        sw("lb-cl-on", "Ligar o Claude Code no celular (widgets Claude e Cota)", "on"),
+        sw("lb-cl-perm", "Permissões pelo celular", "perm_on", "Depois de ligar, use “Instalar hook” abaixo."),
+        h("div", { class: "pn-row", style: "margin-top:10px" }, h("label", { class: "pn-grow", for: "cl-to" }, "Esperar a resposta do celular por"),
+          h("select", { id: "cl-to", class: "pn-in", onchange: (e) => clSave({ timeout_s: parseInt(e.target.value, 10) }) }, [30, 60, 120, 300].map((v) => h("option", { value: v, selected: v === clp.timeout_s }, v + " s")))),
+        sw("lb-cl-away", "Só quando eu estiver longe do teclado", "away_only", "Se você mexeu no teclado ou mouse há pouco, o terminal pergunta."),
+        clp.away_only ? h("div", { class: "pn-row", style: "margin-top:10px" }, h("label", { class: "pn-grow", for: "cl-am" }, "Longe há pelo menos"),
+          h("select", { id: "cl-am", class: "pn-in", onchange: (e) => clSave({ away_min: parseInt(e.target.value, 10) }) }, [1, 2, 5, 10].map((v) => h("option", { value: v, selected: v === clp.away_min }, v + " min")))) : null,
+        sw("lb-cl-q", "Cota de uso (janela de 5 h e semanal)", "quota_on", "Usa o login do Claude Code deste PC, que nunca vai ao celular nem ao log, e não é renovado."),
+        h("div", { class: "pn-foot" },
+          h("button", { class: "pn-btn primary", type: "button", disabled: !!clp.busy, onclick: () => clHook("install") }, hk.installed ? "Reinstalar hook" : "Instalar hook"),
+          h("button", { class: "pn-btn", type: "button", disabled: !!clp.busy || !(hk.installed || hk.partial), onclick: () => clHook("remove") }, "Remover hook"),
+          h("span", { class: "pn-faint", role: "status" }, clp.msg)),
+        h("div", { class: "pn-faint", style: "margin-top:6px" }, hkLine + (hk.port ? " Porta local " + hk.port + (hk.listening ? "" : " (não está ouvindo)") + "." : "")),
+        h("div", { class: "pn-faint", style: "margin-top:4px" }, qLine));
+    }
     // ---- monday (somente leitura): token, quadros, de onde vem "A fazer", "Em execução" e "Aprovar"
     const mdSave = async () => {
       try {
@@ -10817,6 +10994,7 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
               : bk.ok === false ? "O último backup falhou (" + (bk.error || "erro") + "). Nova tentativa em até 1 h." : "Nenhum backup feito ainda."),
             h("button", { class: "pn-btn", type: "button", disabled: !orig.backup_dir || vals.backup_dir !== orig.backup_dir, onclick: async () => { try { bk = await call("backup_run", {}, 60000); render(); toast(bk.ok ? "Backup feito." : "O backup falhou.", { bad: !bk.ok }); } catch (e) { fail(e); } } }, "Fazer backup agora"))),
         h("div", { class: "pn-h" }, "Dota"), dotaCard(),
+        h("div", { class: "pn-h" }, "Claude Code (permissões, sessões e cota)"), claudeCard(),
         h("div", { class: "pn-h" }, "Agenda (somente leitura)"), agendaCard(),
         h("div", { class: "pn-h" }, "Trello (somente leitura)"), trelloCard(),
         h("div", { class: "pn-h" }, "monday (somente leitura)"), mondayCard(),
@@ -10847,7 +11025,7 @@ details.pn-d[open] > summary::before { transform: rotate(90deg); }
     }
     const load = async () => {
       try { try { up.info = await call("update_info"); } catch (e) { /* ok */ }
-      const c = await call("config_get"); net = c.net; bk = c.backup || {}; tr = c.trello || {}; trFill(); md = c.monday || {}; mdForm.on = !!md.on; mdForm.boards = clone(md.boards_cfg || []); try { dp = await call("dota_status"); dForm.steam = dp.steam_id || ""; } catch { dp = null; } agp = c.agenda || {}; agForm.on = !!agp.on; agForm.notify_min = agp.notify_min || 5; orig = {}; KEYS.forEach((k) => { orig[k] = clone(c[k]); }); vals = clone(orig); editSc = null; render(); } catch (e) { fail(e); }
+      const c = await call("config_get"); net = c.net; bk = c.backup || {}; tr = c.trello || {}; trFill(); md = c.monday || {}; mdForm.on = !!md.on; mdForm.boards = clone(md.boards_cfg || []); try { dp = await call("dota_status"); dForm.steam = dp.steam_id || ""; } catch { dp = null; } clp = { ...(c.claude || {}), busy: "", msg: clp.msg || "" }; agp = c.agenda || {}; agForm.on = !!agp.on; agForm.notify_min = agp.notify_min || 5; orig = {}; KEYS.forEach((k) => { orig[k] = clone(c[k]); }); vals = clone(orig); editSc = null; render(); } catch (e) { fail(e); }
     };
     return { start: load, stop() {} };
   }
