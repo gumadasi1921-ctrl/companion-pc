@@ -101,6 +101,7 @@ import claude_quota
 import recap
 import watchers
 import pomodoro
+import timers
 import cowork
 import reminders
 import tasks
@@ -1268,6 +1269,8 @@ ASYNC_ACTIONS = {
     "pomo.skip": lambda p: pomo_run("skip", p),
     "pomo.reset": lambda p: pomo_run("reset", p),
     "pomo.config": lambda p: pomo_run("config", p),
+    **{f"timers.{n}": (lambda p, n=n: timers_run(n, p)) for n in
+       ("get", "timer_start", "timer_pause", "timer_resume", "timer_reset", "sw_start", "sw_pause", "sw_lap", "sw_reset")},
     "cowork.get": lambda p: cowork_run("get", p),
     "cowork.answer": lambda p: cowork_run("answer", p),
     "noise.get": lambda p: noise_run("get", p),
@@ -1490,7 +1493,7 @@ def welcome_payload():
         "features": {"media": pc_info.HAS_MEDIA, "volume": pc_info.HAS_VOLUME, "mixer": pc_info.HAS_VOLUME,
                      "screen": True, "clipboard": True, "files": True, "deck": True,
                      "mic": pc_info.HAS_VOLUME, "timer": True, "deck_auto": True, "macro": True,
-                     "library": True, "ping": True, "notif": True, "fps": True, "work": True, "pomo": True, "cowork": True, "trello": True, "monday": True, "reminders": True, "agenda": True, "devbk": True, "noise": True, "battery": True, "recap": True, "claude": True,
+                     "library": True, "ping": True, "notif": True, "fps": True, "work": True, "pomo": True, "timers": True, "cowork": True, "trello": True, "monday": True, "reminders": True, "agenda": True, "devbk": True, "noise": True, "battery": True, "recap": True, "claude": True,
                      "dota": True},
     }
 
@@ -1590,6 +1593,7 @@ async def session(ws, peer, kind, xff=None):
     await send_games(ws, MON.state)
     await push_now(only=ws)
     await pomo_send([json.dumps({"t": "pomo", "d": await pomo_state()})], only=ws)
+    await timers_send(only=ws)
     await rem_send(only=ws)
     await trello_send(only=ws)
     await monday_send(only=ws)
@@ -1670,6 +1674,7 @@ QUIET_ACTIONS = {"alert.ack", "alert_test_sound", "work.link_pick", "work.link_n
                  "dota_status", "dota_set_steam", "dota_gsi_install", "dota_od_refresh",  # Steam ID e pasta do Dota (painel)
                  "weather.get", "weather.search", "weather.set_place", "weather.refresh",  # cidade escolhida / texto digitado
                  "pomo.get", "pomo.start", "pomo.pause", "pomo.resume", "pomo.skip", "pomo.reset", "pomo.config", "cowork.get", "cowork.answer",
+                 "timers.get", "timers.timer_start", "timers.timer_pause", "timers.timer_resume", "timers.timer_reset", "timers.sw_start", "timers.sw_pause", "timers.sw_lap", "timers.sw_reset",
                  "noise.get", "noise.start", "noise.stop", "noise.set", "noise.force",
                  "reminders.get", "reminders.add", "reminders.edit", "reminders.remove", "reminders.restore", "reminders.done", "reminders.snooze", "reminders.clear",   # texto dos lembretes
                  "pomo_get", "pomo_start", "pomo_pause", "pomo_resume", "pomo_skip", "pomo_reset", "pomo_config",
@@ -2169,6 +2174,80 @@ async def pomo_run(name, p):
     if name != "get":
         pomo_reschedule()
         await pomo_send([json.dumps({"t": "pomo", "d": state})])
+    return state
+
+
+# --------------------------------------------------------------------------
+# Timer rápido e cronômetro (timers.py): um call_later para o fim do timer, como o Pomodoro
+TIMERS = timers.Timers(BASE)
+TIMERS_H = [None]
+
+
+async def timers_send(only=None):
+    msg = json.dumps({"t": "timers", "d": await on_io(TIMERS.get)})
+    for ws in ([only] if only else list(clients)):
+        try:
+            await ws.send(msg)
+        except ConnectionClosed:
+            clients.discard(ws)
+
+
+def timers_reschedule():
+    if TIMERS_H[0]:
+        TIMERS_H[0].cancel()
+        TIMERS_H[0] = None
+    d = TIMERS.next_due()
+    if d is not None:
+        TIMERS_H[0] = asyncio.get_running_loop().call_later(d + 0.05, lambda: asyncio.ensure_future(timers_fire()))
+
+
+def _timers_alert():
+    try:
+        import winsound
+        winsound.MessageBeep()
+    except Exception:  # noqa: BLE001
+        pass
+    if NOTIFY[0]:
+        try:
+            NOTIFY[0]("Timer", "Tempo esgotado")
+        except Exception as e:  # noqa: BLE001
+            log.warning("aviso do timer: %s", type(e).__name__)
+
+
+async def timers_fire():
+    TIMERS_H[0] = None
+    ev = await on_io(TIMERS.tick)
+    timers_reschedule()
+    if ev:
+        log.info("timer concluído")
+        await timers_send()
+        msg = json.dumps({"t": "event", "kind": "timer.done", **ev})
+        for ws in list(clients):
+            try:
+                await ws.send(msg)
+            except ConnectionClosed:
+                clients.discard(ws)
+        await asyncio.to_thread(_timers_alert)
+
+
+TIMERS_OPS = {
+    "get": lambda p: TIMERS.get(),
+    "timer_start": lambda p: TIMERS.timer_start(p.get("minutes")),
+    "timer_pause": lambda p: TIMERS.timer_pause(),
+    "timer_resume": lambda p: TIMERS.timer_resume(),
+    "timer_reset": lambda p: TIMERS.timer_reset(),
+    "sw_start": lambda p: TIMERS.sw_start(),
+    "sw_pause": lambda p: TIMERS.sw_pause(),
+    "sw_lap": lambda p: TIMERS.sw_lap(),
+    "sw_reset": lambda p: TIMERS.sw_reset(),
+}
+
+
+async def timers_run(name, p):
+    state = await on_io(TIMERS_OPS[name], p)
+    if name != "get":
+        timers_reschedule()
+        await timers_send()
     return state
 
 
@@ -3271,6 +3350,7 @@ async def main():
         log.info("pomodoro: a fase venceu com o servidor desligado (concluída sem aviso)")
     await pomo_state()   # modo foco já ligado se o servidor reabriu no meio de um Foco
     pomo_reschedule()
+    timers_reschedule()
     rem_reschedule()
     pc_info.MEDIA = pc_info.Media()
     n = await on_io(UPLOADS.clean_stale_parts)
