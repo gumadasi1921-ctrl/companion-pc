@@ -25,7 +25,7 @@ Rules:
 - companion_server.py: HTTP+WebSocket porta 8770. ACTIONS = lista fechada de ações do celular (send("nome",{...}) no JS); QUIET_ACTIONS = não vão para o log; PANEL_OPS + io_call = operações do painel PC (tray) na fila de disco IO_POOL; push_now/push_* = estado para os celulares; config.json tem o token (nunca imprimir).
 - tray.py: painel tkinter (ttk.Notebook: Status, Trabalho, Configurações; padrão _build_work / self.app.ops[...]).
 - extras.py: deck, área de transferência, arquivos, tela. games.py: jogos. pc_info.py: info do PC. watchers.py: observadores.
-- web/index.html (windows/server/web): app do celular (PWA) em 1 arquivo; SECTIONS = seções da barra de baixo + sub-abas; store = localStorage prefixo "pcc.".
+- web/index.html (windows/server/web): app do celular (PWA); a página só monta o HTML e carrega web/css/*.css e web/js/*.js (scripts clássicos, ordem das tags; `function` só é içada no mesmo arquivo: código de carga não usa função de arquivo posterior; mapa dos arquivos em docs/modulos/app-index-html.md). SECTIONS = seções da barra de baixo + sub-abas; store = localStorage prefixo "pcc.". Testes leem tests/_web.js (remonta tudo); arquivo novo = tag + PRECACHE do sw.js + SHELL++.
 - Detalhes por módulo (leia SÓ o que for mexer; texto completo, com testes e decisões) em docs/modulos/:
   - sistema-servidor.md: tasks, audio_profiles, steam_dl, supervisor, multipc, web/sw.js, painel web, pomodoro, pair, weather, alerts (+ Avisos Importantes), FolderWatcher, Deck, backup, devbackup, updater, reminders, timers, procs, recap, testes estáticos.
   - work.md: work.py (rastreio, regras, histórico, ociosidade), autolink, tela Trabalho.
