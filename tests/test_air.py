@@ -59,6 +59,7 @@ class WeatherAirTests(unittest.TestCase):
         self.assertEqual(st["daily"][0]["uv"], 9.1)
         self.assertEqual(st["air"]["band"], "Razoável")
         self.assertIn("name", st["moon"])
+        self.assertTrue(st["moon"]["south"])   # lat -23.5
 
     def test_air_failure_keeps_forecast_and_last_air(self):
         calls = []

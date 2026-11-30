@@ -365,7 +365,7 @@ class Weather:
             out["stale"] = bool(self.stale)
             if self.air:
                 out["air"] = dict(self.air, at=self.air_at)
-            out["moon"] = airmod.moon()
+            out["moon"] = dict(airmod.moon(), south=bool(p.get("lat", 0) < 0))   # hemisfério: a fase aparece espelhada no sul
         else:
             out["pending"] = True   # cidade escolhida, ainda sem previsão (primeira busca ou sem internet)
             out["stale"] = bool(self.stale)
