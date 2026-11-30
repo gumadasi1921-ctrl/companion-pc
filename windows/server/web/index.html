@@ -118,11 +118,12 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
 (function cqShim() {
   const force = /[?&]cqshim\b/.test(location.search);
   if (CSS.supports("container-type: size") && !force) return;
-  const st = document.querySelector("style");
-  let css = st.textContent.replace(/\/\*[\s\S]*?\*\//g, "");
+  const links = [...document.querySelectorAll('link[rel="stylesheet"][href^="css/"]')];   // o CSS agora vem de arquivos: lê cada um (síncrono, só neste navegador antigo) e troca o <link> por <style>
   const ws = new Set(), hs = new Set();
   const block = (str, open) => { let d = 0; for (let k = open; k < str.length; k++) { if (str[k] === "{") d++; else if (str[k] === "}" && !--d) return k; } return str.length - 1; };
   const splitSel = (sel) => { const out = []; let d = 0, cur = ""; for (const c of sel) { if (c === "(") d++; if (c === ")") d--; if (c === "," && !d) { out.push(cur); cur = ""; } else cur += c; } out.push(cur); return out.map((x) => x.trim()).filter(Boolean); };
+  const convert = (src) => {
+  const css = src.replace(/\/\*[\s\S]*?\*\//g, "");
   let res = "", pos = 0, m;
   const re = /@container\s*([^{]*)\{/g;
   while ((m = re.exec(css))) {
@@ -142,8 +143,9 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
     res += css.slice(pos, m.index) + conv; pos = close + 1; re.lastIndex = pos;
   }
   res += css.slice(pos);
-  res = res.replace(/(-?[\d.]+)cq(w|h)\b/g, "calc($1 * var(--cq$2, 1v$2))");
-  st.textContent = res;
+  return res.replace(/(-?[\d.]+)cq(w|h)\b/g, "calc($1 * var(--cq$2, 1v$2))");
+  };
+  links.forEach((l) => { const x = new XMLHttpRequest(); x.open("GET", l.href, false); x.send(); const st = document.createElement("style"); st.textContent = convert(x.responseText); l.replaceWith(st); });
   const fit = (el, r) => {
     for (const n of ws) el.classList.toggle("cq-w" + n, r.width >= n);
     for (const n of hs) el.classList.toggle("cq-h" + n, r.height >= n);
