@@ -89,6 +89,7 @@ import dota_img
 import dota_od
 import extras
 import icons
+import wallpaper
 import games
 import pair
 import pc_info
@@ -1298,6 +1299,7 @@ ASYNC_ACTIONS = {
     "noise.stop": lambda p: noise_run("stop", p),
     "noise.set": lambda p: noise_run("set", p),
     "noise.force": lambda p: noise_run("force", p),
+    **{f"wallpaper.{n}": (lambda p, n=n: wall_run(n, p)) for n in ("get", "put", "clear")},
     "agenda.get": lambda p: agenda_get(p),
     "agenda.join": lambda p: agenda_join(p),
     "agenda.month": lambda p: agenda_month(p),
@@ -1505,7 +1507,7 @@ async def web_handler(ws):
 
 def welcome_payload():
     return {
-        "t": "welcome", "version": VERSION, "proto": multipc.PROTO, "pc_id": CFG["pc_id"], "pc_name": CFG.get("pc_name", ""), "web": web_build(), "icon_key": ICONS.key(), "host": socket.gethostname(),
+        "t": "welcome", "version": VERSION, "proto": multipc.PROTO, "pc_id": CFG["pc_id"], "pc_name": CFG.get("pc_name", ""), "web": web_build(), "icon_key": ICONS.key(), "wp": {"v": WALL.v, "key": WALL.key()}, "host": socket.gethostname(),
         "os": f"{platform.system()} {platform.release()}",
         "shortcuts": [{k: v for k, v in (("id", s["id"]), ("name", s["name"]), ("icon", shortcut_icon(s))) if v}
                       for s in CFG["shortcuts"]],
@@ -1514,7 +1516,7 @@ def welcome_payload():
         "features": {"media": pc_info.HAS_MEDIA, "volume": pc_info.HAS_VOLUME, "mixer": pc_info.HAS_VOLUME,
                      "screen": True, "clipboard": True, "files": True, "deck": True,
                      "mic": pc_info.HAS_VOLUME, "timer": True, "deck_auto": True, "macro": True,
-                     "library": True, "ping": True, "notif": True, "fps": True, "work": True, "pomo": True, "timers": True, "cowork": True, "trello": True, "monday": True, "reminders": True, "agenda": True, "devbk": True, "noise": True, "battery": True, "recap": True, "claude": True,
+                     "library": True, "ping": True, "notif": True, "fps": True, "work": True, "pomo": True, "timers": True, "cowork": True, "trello": True, "monday": True, "reminders": True, "agenda": True, "wallpaper": True, "devbk": True, "noise": True, "battery": True, "recap": True, "claude": True,
                      "dota": True},
     }
 
@@ -1681,7 +1683,7 @@ def release_held():
 
 sent_art: dict = {}
 # não vão para o log: repetitivas ou com conteúdo pessoal (texto digitado/copiado)
-QUIET_ACTIONS = {"proc.kill", "alert.ack", "alert_test_sound", "work.link_pick", "work.link_none", "work.link_later", "work.link_undo", "devbk.save", "devbk.info", "devbk.get", "devbk_list", "devbk_delete", "games.history", "games.library", "notif.sub", "mouse.move", "mouse.scroll", "key.text", "clip.set", "clip.get", "file.chunk",
+QUIET_ACTIONS = {"wallpaper.get", "wallpaper.put", "wallpaper.clear", "proc.kill", "alert.ack", "alert_test_sound", "work.link_pick", "work.link_none", "work.link_later", "work.link_undo", "devbk.save", "devbk.info", "devbk.get", "devbk_list", "devbk_delete", "games.history", "games.library", "notif.sub", "mouse.move", "mouse.scroll", "key.text", "clip.set", "clip.get", "file.chunk",
                  "screen.shot", "mixer.get", "audio.profiles", "audio.profile_save", "audio.profile_apply", "audio.profile_delete",  # nome do perfil
                  "steam.get",  # consultada a cada abertura da tela Jogos
                  "claude.get", "claude.answer", "claude.quota", "claude_hook_status", "claude_hook_install", "claude_hook_remove",
@@ -2659,6 +2661,20 @@ async def games_loop():
 DOTA = dota.DotaBridge(CFG.get("dota"))
 # proxy das imagens da ponte (/dota/img/...): cache em disco ao lado do servidor, chave de URL derivada do token
 ICONS = icons.Icons(Path(__file__).resolve().with_name("icon-cache"), lambda: CFG["token"])
+WALL = wallpaper.Wallpaper(BASE, lambda: CFG["token"])   # papel de parede do app: 1 foto até 4 MB guardada só neste PC (wallpaper.py)
+
+
+async def wall_run(name, p):
+    if name == "get":
+        return WALL.status()
+    if name == "clear":
+        st = await on_io(WALL.clear)
+    else:
+        st = await on_io(WALL.put, p.get("sid"), p.get("seq"), p.get("total"), p.get("data"))
+        if not st.get("done"):
+            return st
+    await phones_send({"t": "wallpaper", "d": WALL.status()})   # os outros aparelhos trocam a foto sozinhos
+    return st
 pc_info.ICON_REGISTER = ICONS.register
 games.ICON_REGISTER = ICONS.register
 
@@ -3218,7 +3234,7 @@ async def http_entry(connection, request):
     CORS só para as origens de allowed_origins (o app, instalado em outro endereço, lê imagens e links deste PC)."""
     ws_up = "websocket" in request.headers.get("Upgrade", "").lower()
     cors = multipc.cors_headers(request.headers.get("Origin"), request.headers.get("Host"), CFG.get("allowed_origins"))
-    for prefix, handler in (("/dota/img/", IMG.handle), ("/icon/", ICONS.handle)):
+    for prefix, handler in (("/dota/img/", IMG.handle), ("/icon/", ICONS.handle), ("/wallpaper", WALL.handle)):
         if request.path.startswith(prefix) and not ws_up:
             status, ctype, body, extra = await on_io(handler, request.path)
             return Response(status, HTTPStatus(status).phrase,
