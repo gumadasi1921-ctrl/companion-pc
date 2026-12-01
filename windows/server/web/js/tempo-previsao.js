@@ -228,7 +228,7 @@ $("home-dots").addEventListener("click", (e) => {
 });
 matchMedia("(orientation: landscape)").addEventListener("change", () => { if (vis("inicio")) homeBuild(); });
 // funcionalidade do servidor de que cada widget depende: sem ela neste PC o widget fica no lugar, com "indisponível neste PC"
-const HOME_NEEDS = { claude: "claude", quota: "claude", battery: "battery", agenda: "agenda", agendalist: "agenda", calendar: "agenda", reminders: "reminders", timer: "timers", stopwatch: "timers", focushist: "pomo", now: "media", work: "work", today: "work", games: "library", notif: "notif", trello: "trello", monday: "monday", pomo: "pomo", dota: "dota", lyrics: "personal", frame: "personal" };
+const HOME_NEEDS = { claude: "claude", quota: "claude", battery: "battery", agenda: "agenda", agendalist: "agenda", calendar: "agenda", reminders: "reminders", timer: "timers", stopwatch: "timers", focushist: "pomo", now: "media", work: "work", today: "work", games: "library", notif: "notif", trello: "trello", monday: "monday", pomo: "pomo", dota: "dota", lyrics: "personal", frame: "personal", wol: "wol" };
 // Início em páginas (deitado/tablet): nos tamanhos A e G as listas ocupam a altura que sobra e mostram quantos itens couberem
 // (só dados que já existem; o que não cabe fica escondido com .fx e volta quando a altura cresce).
 const HW_FIT = "[data-fit], [data-clip]";

@@ -587,6 +587,7 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
           <button class="set st-row" data-go="wx" data-st-v="wx"><i class="st-ic" style="--ic:#64D2FF"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-cloud-sun"/></svg></i><span class="st-t">Tempo</span><span class="st-v"></span></button>
           <button class="set st-row" data-go="tf" data-st-v="tf"><i class="st-ic" style="--ic:#FF9F0A"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-hourglass"/></svg></i><span class="st-t">Tempo e foco</span><span class="st-v"></span></button>
           <button class="set st-row" data-go="pe" data-st-v="pe"><i class="st-ic" style="--ic:#BF5AF2"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-image"/></svg></i><span class="st-t">Mídia e pessoal</span><span class="st-v"></span></button>
+          <button class="set st-row" data-go="ca" data-st-v="ca"><i class="st-ic" style="--ic:#FF453A"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-house"/></svg></i><span class="st-t">Casa</span><span class="st-v"></span></button>
         </div>
         <h2>Quando ficar parado</h2>
         <div class="card">
@@ -643,6 +644,18 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
         </div>
         <h2>Nota rápida</h2>
         <div class="card"><div class="set"><label>Nota<small>Fica só neste aparelho</small></label><button class="btn sm" id="pe-note-clear">Apagar</button></div></div>
+      </div>
+      <div class="st-pg" data-pg="ca" data-title="Casa" data-parent="home">
+        <h2>Wake-on-LAN</h2>
+        <div class="card">
+          <div class="set"><label>Permitir ligar PCs<small id="ca-st"></small></label><button class="switch" id="sw-wolon" aria-label="Permitir ligar PCs"></button></div>
+        </div>
+        <h2>PCs a ligar</h2>
+        <div class="card"><div id="ca-list"></div>
+          <div class="set"><label>Nome</label><input class="fi" id="ca-name" type="text" maxlength="30" placeholder="Ex.: PC do trabalho" aria-label="Nome do PC" autocomplete="off"></div>
+          <div class="set"><label>MAC<small>Placa de rede do PC a ligar. Ele precisa estar na mesma rede e com Wake-on-LAN ativo (BIOS e placa)</small></label><input class="fi" id="ca-mac" type="text" maxlength="17" placeholder="AA:BB:CC:DD:EE:FF" aria-label="Endereço MAC" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+          <div class="set"><label>Lista<small>Fica neste PC, no config.json</small></label><button class="btn sm primary" id="ca-add">Adicionar</button></div>
+        </div>
       </div>
       <div class="st-pg" data-pg="wx" data-title="Tempo" data-parent="home">
         <h2 id="wx-set-h">Previsão do tempo</h2>
@@ -817,6 +830,14 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
     <div class="acts"><button class="btn primary" type="button" id="stk-x">Pronto</button></div>
   </div>
 </div>
+<div class="overlay hidden" id="wl">
+  <div class="dialog" role="dialog" aria-labelledby="wl-t">
+    <h1>Ligar PC</h1>
+    <p id="wl-t"></p>
+    <p>O pacote só é enviado; o app não sabe se o PC ligou. Funciona na mesma rede do PC de casa.</p>
+    <div class="acts"><button class="btn" type="button" id="wl-no">Cancelar</button><button class="btn primary" type="button" id="wl-ok">Enviar</button></div>
+  </div>
+</div>
 <div class="overlay hidden" id="dc">
   <div class="dialog" role="dialog" aria-labelledby="dc-h">
     <h1 id="dc-h">Ditado</h1>
@@ -952,6 +973,7 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
 <script src="js/tempo-foco.js"></script>
 <script src="js/pessoal.js"></script>
 <script src="js/ditado.js"></script>
+<script src="js/casa.js"></script>
 <script src="js/tempo-previsao.js"></script>
 <script src="js/editar-inicio.js"></script>
 <script src="js/atalhos-deck.js"></script>

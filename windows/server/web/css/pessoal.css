@@ -28,3 +28,7 @@ html.lm-still .pe-fl { transition: none; } @media (prefers-reduced-motion: reduc
 #dc .dc-conf p { color: var(--p); font-weight: 600; }
 .dc-ta { min-height: 44px; }
 @media (max-height: 460px) { #dc .dialog { padding: 12px 16px; } #dc .dialog h1 { font-size: 22px; margin-bottom: 6px; } .dc-intro { display: none; } .dc-ta2 { height: 64px; min-height: 0; } #dc .acts { flex-wrap: nowrap; gap: 6px; } #dc .acts .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 13px; } #dc .dc-conf .acts .btn { font-size: 15px; } }
+/* Casa: Wake-on-LAN */
+.wl-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; } .wl-n { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-s { grid-column: 1 / -1; font-size: 11px; color: var(--p3t); }
+#wl .acts { display: flex; gap: 8px; margin-top: 10px; } #wl .acts .btn { flex: 1 1 0; min-height: 44px; }
