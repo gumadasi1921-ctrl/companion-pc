@@ -74,14 +74,16 @@ Object.assign(HOME_W, {
       const wins = q.windows || [], any = wins.some((w) => w.pct != null);
       if (!any) return msg(bad[q.state] || "sem dado");
       const now = clNow(), stale = q.state === "stale";
-      setText(hk(el, "cnt"), stale ? "desatualizado" : "");
-      const note = stale ? `desatualizado · última leitura há ${CLW.dur(now - q.at)}` : "";
+      const login = stale && (q.err === "expired" || q.err === "refused");   // login do Claude Code vencido/recusado: só o Claude Code aberto renova
+      const lbl = login ? "abra o Claude Code para atualizar" : "desatualizado";
+      setText(hk(el, "cnt"), stale ? (login ? "abra o Claude Code" : "desatualizado") : "");
+      const note = stale ? `${lbl} · última leitura há ${CLW.dur(now - q.at)}` : "";
       const one = (w) => w.pct == null ? `<div class="cq-w"><span class="cq-n">${w.label}</span><span class="cq-v">sem dado</span></div>`
         : `<div class="cq-w t-${CLW.tone(w.pct)}"><span class="cq-n">${w.label}</span><span class="cq-v">${Math.round(w.pct)}%</span><i class="cq-bar"><u style="width:${w.pct}%"></u></i><small>${w.resets ? "renova " + (w.key === "five_hour" ? "às " : "") + CLW.at(w.resets, now) + " · em " + CLW.dur(w.resets - now) : "reset: sem dado"}${w.eta ? `<em class="cq-eta">acaba em ${CLW.dur(w.eta - now)}</em>` : ""}</small></div>`;
       if (z === "P") {
         const w = wins[0], r = 42, C = 2 * Math.PI * r, p = w.pct == null ? 0 : w.pct;
         setHtml(hk(el, "ring"), `<span class="bt-ring t-${CLW.tone(p)}" role="img" aria-label="${w.label}: ${w.pct == null ? "sem dado" : Math.round(p) + "%"}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bt-t" cx="50" cy="50" r="${r}"/><circle class="bt-f" cx="50" cy="50" r="${r}" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C * (1 - p / 100)).toFixed(1)}" transform="rotate(-90 50 50)"/></svg><b class="cq-rp">${w.pct == null ? "–" : Math.round(p) + "%"}</b></span>`);
-        setText(hk(el, "sub"), stale ? "desatualizado" : w.resets ? "renova às " + CLW.at(w.resets, now) : w.label);
+        setText(hk(el, "sub"), stale ? (login ? "abra o Claude Code" : "desatualizado") : w.resets ? "renova às " + CLW.at(w.resets, now) : w.label);
         return;
       }
       if (z === "L") { setHtml(hk(el, "list"), wins.map(one).join("")); return; }

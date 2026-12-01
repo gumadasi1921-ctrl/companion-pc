@@ -8,6 +8,7 @@ Previsão "acaba em X" só com 2+ medições reais da MESMA janela. Resposta sem
 Endereço e cabeçalhos conferidos no PhoneBox (MIT, © 2026 Ersin KOÇ; ver docs/DESIGN.md).
 """
 import json
+import logging
 import os
 import time
 import urllib.error
@@ -15,6 +16,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+log = logging.getLogger("companion.quota")
 URL = "https://api.anthropic.com/api/oauth/usage"
 EVERY_S = 300
 MANUAL_S = 60
@@ -116,11 +118,21 @@ class Quota:
         self.seen_at = 0.0
         self.next_at = 0.0
         self.last_try = 0.0
-        self.err = None       # "nologin" | "expired" | "refused" | "net" | "limit"
+        self._err = None      # "nologin" | "expired" | "refused" | "net" | "limit"
         self.cur = {}         # última leitura boa: {key: {pct, resets}}
         self.at = None        # quando foi a última leitura boa
         self.hist = []
         self._load()
+
+    @property
+    def err(self):
+        return self._err
+
+    @err.setter
+    def err(self, code):
+        if code != self._err and code is not None:
+            log.info("cota do Claude Code: %s", code)    # só o código; nunca token nem resposta
+        self._err = code
 
     def _load(self):
         try:
