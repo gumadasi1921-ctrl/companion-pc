@@ -113,7 +113,7 @@ class Ditado(unittest.TestCase):
         self.assertIn("personal.dictate_clean", corpo)
         for lv in ("log.info", "log.warning", "log.error", "log.debug", "print("):
             self.assertNotIn(lv, corpo)
-        self.assertIn('QUIET_ACTIONS = {"dictate.send"', src)
+        self.assertIn('"dictate.send"', src[src.index("QUIET_ACTIONS = {"):][:400])
         self.assertIn('"allow_dictation": False,', src)   # padrão desligado
         self.assertIn('"dictation": CFG.get("allow_dictation") is True', src)
 
