@@ -91,6 +91,7 @@ import extras
 import icons
 import wallpaper
 import personal
+import wol
 import games
 import pair
 import pc_info
@@ -123,6 +124,8 @@ WEB_DIR = BASE / "web"
 DEFAULT_CFG = {
     "token": "",
     "allow_power": True,
+    "allow_wol": False,   # Wake-on-LAN pelo celular: DESLIGADO; só o painel liga
+    "wol": [],            # PCs a ligar: [{name, mac}] (até 8)
     "allow_dictation": False,   # ditado do celular digitando no PC: DESLIGADO; só o painel liga
     "lyrics_on": False,   # letras da música (LRCLIB): o PC envia título e artista ao serviço; DESLIGADO
     "frame_dir": "",      # pasta das fotos do porta-retratos; vazio = desligado
@@ -785,7 +788,7 @@ def work_csv(offset):
 # config.json editado pelo painel do PC: um conjunto fechado de opções
 # --------------------------------------------------------------------------
 CONFIG_EDITABLE = {"upload_dir", "downloads_dir", "allow_power", "allow_proc_kill", "shutdown_delay_s", "notif_ignore", "shortcuts",
-                   "idle_min", "export_watch", "misplaced_min", "unident_notice", "important", "backup_dir", "trello", "pc_name", "allowed_origins", "remote_base", "repo_dir", "agenda", "monday", "claude", "frame_dir", "lyrics_on", "allow_dictation"}
+                   "idle_min", "export_watch", "misplaced_min", "unident_notice", "important", "backup_dir", "trello", "pc_name", "allowed_origins", "remote_base", "repo_dir", "agenda", "monday", "claude", "frame_dir", "lyrics_on", "allow_dictation", "allow_wol", "wol"}
 CONFIG_RESTART = {"upload_dir", "downloads_dir"}  # lidas só na abertura do servidor
 SHORTCUT_ID = re.compile(r"^[a-z0-9_-]{1,40}$")
 _CTRL = re.compile(r"[\x00-\x1f\x7f]")
@@ -805,7 +808,7 @@ def clean_config_value(key, v):
         if not (re.match(r"^[A-Za-z]:\\", v) or v.startswith("%USERPROFILE%")):
             raise ValueError("a pasta precisa ser um caminho completo")
         return v
-    if key in ("allow_power", "allow_proc_kill", "lyrics_on", "allow_dictation"):
+    if key in ("allow_power", "allow_proc_kill", "lyrics_on", "allow_dictation", "allow_wol"):
         if not isinstance(v, bool):
             raise ValueError(f"{key} precisa ser sim/não")
         return v
@@ -874,6 +877,8 @@ def clean_config_value(key, v):
         if not re.match(r"^[A-Za-z]:\\", v):
             raise ValueError("a pasta precisa ser um caminho completo")
         return v
+    if key == "wol":
+        return wol.clean_targets(v)
     if key == "frame_dir":   # pasta das fotos do porta-retratos; "" = desligado
         if v == "":
             return ""
@@ -936,7 +941,7 @@ def config_save(changes):
         MONDAY.reset()     # token ou quadros novos: tenta de novo e esquece a leitura anterior (o histórico de Aprovar fica)
     if "claude" in changed and LOOP[0]:
         asyncio.run_coroutine_threadsafe(claude_send(force=True), LOOP[0])
-    if set(changed) & {"shortcuts", "allow_power", "allow_proc_kill", "pc_name", "frame_dir", "lyrics_on", "allow_dictation"} and LOOP[0]:
+    if set(changed) & {"shortcuts", "allow_power", "allow_proc_kill", "pc_name", "frame_dir", "lyrics_on", "allow_dictation", "allow_wol"} and LOOP[0]:
         asyncio.run_coroutine_threadsafe(push_welcome(), LOOP[0])
     log.info("config.json: alterado pelo painel (%s)", ", ".join(changed))
     return {"changed": changed, "restart": bool(set(changed) & CONFIG_RESTART)}
@@ -948,7 +953,7 @@ def config_get():
     fallback = {"upload_dir": DEFAULT_CFG["upload_dir"], "downloads_dir": DEFAULT_CFG["downloads_dir"],
                 "allow_power": DEFAULT_CFG["allow_power"], "allow_proc_kill": False, "shutdown_delay_s": DEFAULT_CFG["shutdown_delay_s"],
                 "notif_ignore": [], "shortcuts": [], "idle_min": 5,
-                "export_watch": {"folders": [], "on": True}, "misplaced_min": alerts.DEFAULT_MISPLACED_MIN, "unident_notice": dict(alerts.UNIDENT_DEFAULT), "important": alerts.important_cfg(None), "backup_dir": "", "trello": {}, "pc_name": "", "allowed_origins": [], "remote_base": "", "repo_dir": "", "agenda": {}, "monday": {}, "claude": {}, "frame_dir": "", "lyrics_on": False, "allow_dictation": False}
+                "export_watch": {"folders": [], "on": True}, "misplaced_min": alerts.DEFAULT_MISPLACED_MIN, "unident_notice": dict(alerts.UNIDENT_DEFAULT), "important": alerts.important_cfg(None), "backup_dir": "", "trello": {}, "pc_name": "", "allowed_origins": [], "remote_base": "", "repo_dir": "", "agenda": {}, "monday": {}, "claude": {}, "frame_dir": "", "lyrics_on": False, "allow_dictation": False, "allow_wol": False, "wol": []}
     out = {}
     for k in CONFIG_EDITABLE:
         v = CFG.get(k)
@@ -1323,6 +1328,9 @@ ASYNC_ACTIONS = {
     "noise.force": lambda p: noise_run("force", p),
     **{f"wallpaper.{n}": (lambda p, n=n: wall_run(n, p)) for n in ("get", "put", "clear")},
     "lyrics.get": lambda p: lyrics_get(p),
+    "wol.list": lambda p: wol_list(p),
+    "wol.set": lambda p: wol_set(p),
+    "wol.send": lambda p: wol_send(p),
     "frame.list": lambda p: frame_list(p),
     "agenda.get": lambda p: agenda_get(p),
     "agenda.join": lambda p: agenda_join(p),
@@ -1531,7 +1539,7 @@ async def web_handler(ws):
 
 def welcome_payload():
     return {
-        "t": "welcome", "version": VERSION, "proto": multipc.PROTO, "pc_id": CFG["pc_id"], "pc_name": CFG.get("pc_name", ""), "web": web_build(), "icon_key": ICONS.key(), "wp": {"v": WALL.v, "key": WALL.key()}, "frame": FRAME.status(), "lyrics": CFG.get("lyrics_on") is True, "dictation": CFG.get("allow_dictation") is True, "host": socket.gethostname(),
+        "t": "welcome", "version": VERSION, "proto": multipc.PROTO, "pc_id": CFG["pc_id"], "pc_name": CFG.get("pc_name", ""), "web": web_build(), "icon_key": ICONS.key(), "wp": {"v": WALL.v, "key": WALL.key()}, "frame": FRAME.status(), "lyrics": CFG.get("lyrics_on") is True, "dictation": CFG.get("allow_dictation") is True, "wol": CFG.get("allow_wol") is True, "host": socket.gethostname(),
         "os": f"{platform.system()} {platform.release()}",
         "shortcuts": [{k: v for k, v in (("id", s["id"]), ("name", s["name"]), ("icon", shortcut_icon(s))) if v}
                       for s in CFG["shortcuts"]],
@@ -1541,7 +1549,7 @@ def welcome_payload():
                      "screen": True, "clipboard": True, "files": True, "deck": True,
                      "mic": pc_info.HAS_VOLUME, "timer": True, "deck_auto": True, "macro": True,
                      "library": True, "ping": True, "notif": True, "fps": True, "work": True, "pomo": True, "timers": True, "cowork": True, "trello": True, "monday": True, "reminders": True, "agenda": True, "wallpaper": True, "devbk": True, "noise": True, "battery": True, "recap": True, "claude": True,
-                     "dota": True, "personal": True},
+                     "dota": True, "personal": True, "wol": True},
     }
 
 
@@ -1707,7 +1715,7 @@ def release_held():
 
 sent_art: dict = {}
 # não vão para o log: repetitivas ou com conteúdo pessoal (texto digitado/copiado)
-QUIET_ACTIONS = {"dictate.send", "lyrics.get", "frame.list", "wallpaper.get", "wallpaper.put", "wallpaper.clear", "proc.kill", "alert.ack", "alert_test_sound", "work.link_pick", "work.link_none", "work.link_later", "work.link_undo", "devbk.save", "devbk.info", "devbk.get", "devbk_list", "devbk_delete", "games.history", "games.library", "notif.sub", "mouse.move", "mouse.scroll", "key.text", "clip.set", "clip.get", "file.chunk",
+QUIET_ACTIONS = {"wol.list", "wol.set", "wol.send", "dictate.send", "lyrics.get", "frame.list", "wallpaper.get", "wallpaper.put", "wallpaper.clear", "proc.kill", "alert.ack", "alert_test_sound", "work.link_pick", "work.link_none", "work.link_later", "work.link_undo", "devbk.save", "devbk.info", "devbk.get", "devbk_list", "devbk_delete", "games.history", "games.library", "notif.sub", "mouse.move", "mouse.scroll", "key.text", "clip.set", "clip.get", "file.chunk",
                  "screen.shot", "mixer.get", "audio.profiles", "audio.profile_save", "audio.profile_apply", "audio.profile_delete",  # nome do perfil
                  "steam.get",  # consultada a cada abertura da tela Jogos
                  "claude.get", "claude.answer", "claude.quota", "claude_hook_status", "claude_hook_install", "claude_hook_remove",
@@ -2690,6 +2698,23 @@ WALL = wallpaper.Wallpaper(BASE, lambda: CFG["token"])   # papel de parede do ap
 
 FRAME = personal.Frame(lambda: CFG.get("frame_dir") or "", lambda: CFG["token"])   # porta-retratos: fotos de uma pasta do PC (personal.py)
 LYRICS = personal.Lyrics(lambda: CFG.get("lyrics_on") is True)                       # letras: só com a chave do painel ligada
+
+
+WAKER = wol.Waker(lambda: CFG.get("wol"), lambda: CFG.get("allow_wol"))   # Wake-on-LAN (wol.py): só envia o pacote, nunca confirma que o PC ligou
+
+
+async def wol_list(p):
+    return WAKER.view()
+
+
+async def wol_set(p):
+    items = wol.clean_targets(p.get("items"))
+    await on_io(config_save, {"wol": items})
+    return WAKER.view()
+
+
+async def wol_send(p):
+    return await on_io(WAKER.send, p.get("id"))
 
 
 async def lyrics_get(p):
