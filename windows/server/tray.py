@@ -828,7 +828,7 @@ class Panel:
             self._t_show(self._call("tasks_clear_done"), "")
 
     # ------------------------------------------------------------------ aba Configurações
-    CFG_KEYS = ("upload_dir", "downloads_dir", "allow_power", "shutdown_delay_s", "notif_ignore", "shortcuts")
+    CFG_KEYS = ("upload_dir", "downloads_dir", "allow_power", "shutdown_delay_s", "notif_ignore", "shortcuts", "frame_dir", "lyrics_on")
 
     def _build_config(self):
         tk = tk_mod()
@@ -862,6 +862,22 @@ class Panel:
         self.c_delay.bind("<KeyRelease>", lambda _e: self._c_delay_changed())
         self.c_delay.pack(side="left", padx=6)
         self._label(row, "s", dim=True).pack(side="left")
+
+        self._label(tab, "Mídia e pessoal (widgets do celular)", bold=True, dim=True).pack(fill="x", pady=(10, 2), **pad)
+        row = tk.Frame(tab, bg=self.BG)
+        row.pack(fill="x", pady=2, **pad)
+        self._label(row, "Pasta do porta-retratos", dim=True).pack(side="left")
+        self._btn(row, "Limpar", lambda: self._c_set("frame_dir", "")).pack(side="right")
+        self._btn(row, "Escolher…", lambda: self._c_pick_dir("frame_dir")).pack(side="right", padx=4)
+        self.c_labels["frame_dir"] = self._label(row)
+        self.c_labels["frame_dir"].pack(side="left", padx=8, fill="x", expand=True)
+        row = tk.Frame(tab, bg=self.BG)
+        row.pack(fill="x", **pad)
+        self.c_lyrics = tk.BooleanVar()
+        tk.Checkbutton(row, text="Letras da música: enviar título e artista ao LRCLIB (lrclib.net) para buscar a letra", variable=self.c_lyrics,
+                       command=lambda: self._c_set("lyrics_on", bool(self.c_lyrics.get())), font=self.f,
+                       fg=self.TEXT, bg=self.BG, selectcolor=self.CARD, activebackground=self.BG,
+                       activeforeground=self.TEXT, highlightthickness=0).pack(side="left")
 
         cols = tk.Frame(tab, bg=self.BG)
         cols.pack(fill="both", expand=True, pady=(10, 0), **pad)
@@ -923,9 +939,10 @@ class Panel:
 
     def _c_render(self):
         v = self.c_vals
-        for k in ("upload_dir", "downloads_dir"):
+        for k in ("upload_dir", "downloads_dir", "frame_dir"):
             self.c_labels[k].configure(text=v[k] or "")
         self.c_power.set(bool(v["allow_power"]))
+        self.c_lyrics.set(bool(v["lyrics_on"]))
         if self.root.focus_get() is not self.c_delay:
             self.c_delay.delete(0, "end")
             self.c_delay.insert(0, str(v["shutdown_delay_s"]))
