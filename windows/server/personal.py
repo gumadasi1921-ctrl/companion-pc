@@ -40,6 +40,22 @@ def _s(v, n):
     return _CTRL.sub(" ", v).strip()[:n] if isinstance(v, str) else ""
 
 
+DICTATE_MAX = 500
+
+
+def dictate_clean(text):
+    """Texto ditado que pode ser digitado no PC: só texto (controles viram espaço, nada de Enter nem Backspace),
+    até 500 caracteres. Vazio = erro."""
+    if not isinstance(text, str):
+        raise ValueError("texto inválido")
+    t = re.sub(r"\s+", " ", _CTRL.sub(" ", text)).strip()
+    if not t:
+        raise ValueError("nada para digitar")
+    if len(t) > DICTATE_MAX:
+        raise ValueError(f"texto longo demais (máximo {DICTATE_MAX} caracteres)")
+    return t
+
+
 def parse_lrc(text):
     """LRC -> [[segundos, linha]] em ordem; linhas sem marca de tempo e vazias no início são ignoradas."""
     out = []

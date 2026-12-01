@@ -828,7 +828,7 @@ class Panel:
             self._t_show(self._call("tasks_clear_done"), "")
 
     # ------------------------------------------------------------------ aba Configurações
-    CFG_KEYS = ("upload_dir", "downloads_dir", "allow_power", "shutdown_delay_s", "notif_ignore", "shortcuts", "frame_dir", "lyrics_on")
+    CFG_KEYS = ("upload_dir", "downloads_dir", "allow_power", "shutdown_delay_s", "notif_ignore", "shortcuts", "frame_dir", "lyrics_on", "allow_dictation")
 
     def _build_config(self):
         tk = tk_mod()
@@ -876,6 +876,13 @@ class Panel:
         self.c_lyrics = tk.BooleanVar()
         tk.Checkbutton(row, text="Letras da música: enviar título e artista ao LRCLIB (lrclib.net) para buscar a letra", variable=self.c_lyrics,
                        command=lambda: self._c_set("lyrics_on", bool(self.c_lyrics.get())), font=self.f,
+                       fg=self.TEXT, bg=self.BG, selectcolor=self.CARD, activebackground=self.BG,
+                       activeforeground=self.TEXT, highlightthickness=0).pack(side="left")
+        row = tk.Frame(tab, bg=self.BG)
+        row.pack(fill="x", **pad)
+        self.c_dict = tk.BooleanVar()
+        tk.Checkbutton(row, text="Ditado: permitir que o celular digite texto ditado no PC (sempre com confirmação)", variable=self.c_dict,
+                       command=lambda: self._c_set("allow_dictation", bool(self.c_dict.get())), font=self.f,
                        fg=self.TEXT, bg=self.BG, selectcolor=self.CARD, activebackground=self.BG,
                        activeforeground=self.TEXT, highlightthickness=0).pack(side="left")
 
@@ -943,6 +950,7 @@ class Panel:
             self.c_labels[k].configure(text=v[k] or "")
         self.c_power.set(bool(v["allow_power"]))
         self.c_lyrics.set(bool(v["lyrics_on"]))
+        self.c_dict.set(bool(v["allow_dictation"]))
         if self.root.focus_get() is not self.c_delay:
             self.c_delay.delete(0, "end")
             self.c_delay.insert(0, str(v["shutdown_delay_s"]))

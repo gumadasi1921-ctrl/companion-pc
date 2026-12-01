@@ -95,6 +95,29 @@ class Frame(unittest.TestCase):
         self.assertNotEqual(self.F.key(), personal.Frame(lambda: "", lambda: "outro").key())
 
 
+class Ditado(unittest.TestCase):
+    def test_limpa(self):
+        self.assertEqual(personal.dictate_clean("  ol\u00e1\n mundo\b\t x "), "ol\u00e1 mundo x")
+
+    def test_recusa(self):
+        for v in ("", "   \n ", None, 5, "a" * 501):
+            with self.assertRaises(ValueError):
+                personal.dictate_clean(v)
+        self.assertEqual(len(personal.dictate_clean("a" * 500)), 500)
+
+    def test_servidor_so_com_chave_e_sem_log(self):
+        src = (ROOT / "windows" / "server" / "companion_server.py").read_text(encoding="utf-8")
+        i = src.index("def dictate_send")
+        corpo = src[i:src.index("def _send", i)]
+        self.assertLess(corpo.index('CFG.get("allow_dictation") is not True'), corpo.index("type_text("))
+        self.assertIn("personal.dictate_clean", corpo)
+        for lv in ("log.info", "log.warning", "log.error", "log.debug", "print("):
+            self.assertNotIn(lv, corpo)
+        self.assertIn('QUIET_ACTIONS = {"dictate.send"', src)
+        self.assertIn('"allow_dictation": False,', src)   # padrão desligado
+        self.assertIn('"dictation": CFG.get("allow_dictation") is True', src)
+
+
 class Fiacao(unittest.TestCase):
     SRC = (ROOT / "windows" / "server" / "companion_server.py").read_text(encoding="utf-8")
 

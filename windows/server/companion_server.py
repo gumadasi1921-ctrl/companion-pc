@@ -123,6 +123,7 @@ WEB_DIR = BASE / "web"
 DEFAULT_CFG = {
     "token": "",
     "allow_power": True,
+    "allow_dictation": False,   # ditado do celular digitando no PC: DESLIGADO; só o painel liga
     "lyrics_on": False,   # letras da música (LRCLIB): o PC envia título e artista ao serviço; DESLIGADO
     "frame_dir": "",      # pasta das fotos do porta-retratos; vazio = desligado
     "allow_proc_kill": False,   # encerrar processo pelo celular: DESLIGADO; só o painel liga
@@ -356,6 +357,16 @@ def type_text(text: str):
                 inp.ki = _KEYBDINPUT(0, unit, flags, 0, 0)
                 inputs.append(inp)
     flush()
+
+
+def dictate_send(p):
+    """Ditado do celular: digita o texto no PC (onde estiver o foco). Só com allow_dictation ligado no painel;
+    só texto, até 500 caracteres. O texto nunca vai ao log."""
+    if CFG.get("allow_dictation") is not True:
+        raise ValueError("ditado no PC desligado (ligue em Configurações no painel do PC)")
+    text = personal.dictate_clean(p.get("text"))
+    type_text(text)
+    return {"n": len(text)}
 
 
 def _send(inputs):
@@ -602,6 +613,7 @@ ACTIONS = {
     "media.vol_down": lambda p: press_combo("vol_down"),
     "key.press": lambda p: press_combo(p["keys"]),
     "key.text": lambda p: type_text(p.get("text", "")),
+    "dictate.send": lambda p: dictate_send(p),
     "key.down": lambda p: modifier(p["key"], down=True),
     "key.up": lambda p: modifier(p["key"], down=False),
     "mouse.move": lambda p: mouse_move(p.get("dx", 0), p.get("dy", 0)),
@@ -773,7 +785,7 @@ def work_csv(offset):
 # config.json editado pelo painel do PC: um conjunto fechado de opções
 # --------------------------------------------------------------------------
 CONFIG_EDITABLE = {"upload_dir", "downloads_dir", "allow_power", "allow_proc_kill", "shutdown_delay_s", "notif_ignore", "shortcuts",
-                   "idle_min", "export_watch", "misplaced_min", "unident_notice", "important", "backup_dir", "trello", "pc_name", "allowed_origins", "remote_base", "repo_dir", "agenda", "monday", "claude", "frame_dir", "lyrics_on"}
+                   "idle_min", "export_watch", "misplaced_min", "unident_notice", "important", "backup_dir", "trello", "pc_name", "allowed_origins", "remote_base", "repo_dir", "agenda", "monday", "claude", "frame_dir", "lyrics_on", "allow_dictation"}
 CONFIG_RESTART = {"upload_dir", "downloads_dir"}  # lidas só na abertura do servidor
 SHORTCUT_ID = re.compile(r"^[a-z0-9_-]{1,40}$")
 _CTRL = re.compile(r"[\x00-\x1f\x7f]")
@@ -793,7 +805,7 @@ def clean_config_value(key, v):
         if not (re.match(r"^[A-Za-z]:\\", v) or v.startswith("%USERPROFILE%")):
             raise ValueError("a pasta precisa ser um caminho completo")
         return v
-    if key in ("allow_power", "allow_proc_kill", "lyrics_on"):
+    if key in ("allow_power", "allow_proc_kill", "lyrics_on", "allow_dictation"):
         if not isinstance(v, bool):
             raise ValueError(f"{key} precisa ser sim/não")
         return v
@@ -924,7 +936,7 @@ def config_save(changes):
         MONDAY.reset()     # token ou quadros novos: tenta de novo e esquece a leitura anterior (o histórico de Aprovar fica)
     if "claude" in changed and LOOP[0]:
         asyncio.run_coroutine_threadsafe(claude_send(force=True), LOOP[0])
-    if set(changed) & {"shortcuts", "allow_power", "allow_proc_kill", "pc_name", "frame_dir", "lyrics_on"} and LOOP[0]:
+    if set(changed) & {"shortcuts", "allow_power", "allow_proc_kill", "pc_name", "frame_dir", "lyrics_on", "allow_dictation"} and LOOP[0]:
         asyncio.run_coroutine_threadsafe(push_welcome(), LOOP[0])
     log.info("config.json: alterado pelo painel (%s)", ", ".join(changed))
     return {"changed": changed, "restart": bool(set(changed) & CONFIG_RESTART)}
@@ -936,7 +948,7 @@ def config_get():
     fallback = {"upload_dir": DEFAULT_CFG["upload_dir"], "downloads_dir": DEFAULT_CFG["downloads_dir"],
                 "allow_power": DEFAULT_CFG["allow_power"], "allow_proc_kill": False, "shutdown_delay_s": DEFAULT_CFG["shutdown_delay_s"],
                 "notif_ignore": [], "shortcuts": [], "idle_min": 5,
-                "export_watch": {"folders": [], "on": True}, "misplaced_min": alerts.DEFAULT_MISPLACED_MIN, "unident_notice": dict(alerts.UNIDENT_DEFAULT), "important": alerts.important_cfg(None), "backup_dir": "", "trello": {}, "pc_name": "", "allowed_origins": [], "remote_base": "", "repo_dir": "", "agenda": {}, "monday": {}, "claude": {}, "frame_dir": "", "lyrics_on": False}
+                "export_watch": {"folders": [], "on": True}, "misplaced_min": alerts.DEFAULT_MISPLACED_MIN, "unident_notice": dict(alerts.UNIDENT_DEFAULT), "important": alerts.important_cfg(None), "backup_dir": "", "trello": {}, "pc_name": "", "allowed_origins": [], "remote_base": "", "repo_dir": "", "agenda": {}, "monday": {}, "claude": {}, "frame_dir": "", "lyrics_on": False, "allow_dictation": False}
     out = {}
     for k in CONFIG_EDITABLE:
         v = CFG.get(k)
@@ -1159,7 +1171,7 @@ async def panel_call(op, p):
 # fila de 1 thread. Teclado/mouse ficam todos na mesma fila, na ordem em que chegam.
 INPUT_POOL = ThreadPoolExecutor(max_workers=1, thread_name_prefix="input")
 IO_POOL = ThreadPoolExecutor(max_workers=1, thread_name_prefix="io")
-INPUT_ACTIONS = {"media.vol_up", "media.vol_down", "key.press", "key.text", "key.down", "key.up",
+INPUT_ACTIONS = {"media.vol_up", "media.vol_down", "key.press", "key.text", "dictate.send", "key.down", "key.up",
                  "mouse.move", "mouse.button", "mouse.scroll", "discord.mute", "discord.deafen",
                  "clip.set"}  # clip.set pode colar (ctrl+v)
 
@@ -1519,7 +1531,7 @@ async def web_handler(ws):
 
 def welcome_payload():
     return {
-        "t": "welcome", "version": VERSION, "proto": multipc.PROTO, "pc_id": CFG["pc_id"], "pc_name": CFG.get("pc_name", ""), "web": web_build(), "icon_key": ICONS.key(), "wp": {"v": WALL.v, "key": WALL.key()}, "frame": FRAME.status(), "lyrics": CFG.get("lyrics_on") is True, "host": socket.gethostname(),
+        "t": "welcome", "version": VERSION, "proto": multipc.PROTO, "pc_id": CFG["pc_id"], "pc_name": CFG.get("pc_name", ""), "web": web_build(), "icon_key": ICONS.key(), "wp": {"v": WALL.v, "key": WALL.key()}, "frame": FRAME.status(), "lyrics": CFG.get("lyrics_on") is True, "dictation": CFG.get("allow_dictation") is True, "host": socket.gethostname(),
         "os": f"{platform.system()} {platform.release()}",
         "shortcuts": [{k: v for k, v in (("id", s["id"]), ("name", s["name"]), ("icon", shortcut_icon(s))) if v}
                       for s in CFG["shortcuts"]],
@@ -1695,7 +1707,7 @@ def release_held():
 
 sent_art: dict = {}
 # não vão para o log: repetitivas ou com conteúdo pessoal (texto digitado/copiado)
-QUIET_ACTIONS = {"lyrics.get", "frame.list", "wallpaper.get", "wallpaper.put", "wallpaper.clear", "proc.kill", "alert.ack", "alert_test_sound", "work.link_pick", "work.link_none", "work.link_later", "work.link_undo", "devbk.save", "devbk.info", "devbk.get", "devbk_list", "devbk_delete", "games.history", "games.library", "notif.sub", "mouse.move", "mouse.scroll", "key.text", "clip.set", "clip.get", "file.chunk",
+QUIET_ACTIONS = {"dictate.send", "lyrics.get", "frame.list", "wallpaper.get", "wallpaper.put", "wallpaper.clear", "proc.kill", "alert.ack", "alert_test_sound", "work.link_pick", "work.link_none", "work.link_later", "work.link_undo", "devbk.save", "devbk.info", "devbk.get", "devbk_list", "devbk_delete", "games.history", "games.library", "notif.sub", "mouse.move", "mouse.scroll", "key.text", "clip.set", "clip.get", "file.chunk",
                  "screen.shot", "mixer.get", "audio.profiles", "audio.profile_save", "audio.profile_apply", "audio.profile_delete",  # nome do perfil
                  "steam.get",  # consultada a cada abertura da tela Jogos
                  "claude.get", "claude.answer", "claude.quota", "claude_hook_status", "claude_hook_install", "claude_hook_remove",
