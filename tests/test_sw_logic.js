@@ -16,7 +16,7 @@ t("js do app = code (rede primeiro)", route(O + "/js/inicio.js", "GET", "no-cors
 t("css do app = code", route(O + "/css/base.css", "GET", "no-cors", O), "code");
 t("js fora de js/ não é code", route(O + "/outro/x.js", "GET", "no-cors", O), "skip");
 t("js com chave k= nunca", route(O + "/js/inicio.js?k=abc", "GET", "no-cors", O), "skip");
-t("casca versionada", sandbox.module.exports.SHELL, "shell-3");
+t("casca versionada", sandbox.module.exports.SHELL, "shell-4");
 t("/icon/<id> (ícone de app do PC) nunca", route(O + "/icon/abc123?k=zz", "GET", "no-cors", O), "skip");
 t("/dota/img nunca", route(O + "/dota/img/hero/1.png", "GET", "no-cors", O), "skip");
 t("/dl nunca", route(O + "/dl/1/a.png", "GET", "navigate", O), "skip");

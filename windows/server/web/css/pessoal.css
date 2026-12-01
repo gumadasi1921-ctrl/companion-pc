@@ -19,3 +19,12 @@ html.lm-still .pe-fl { transition: none; } @media (prefers-reduced-motion: reduc
 .pe-q.pe-P { font-size: 13px; -webkit-line-clamp: 6; } .pe-q.pe-L { -webkit-line-clamp: 3; } .pe-q.pe-G { font-size: 22px; -webkit-line-clamp: 8; }
 .pe-qta { width: 100%; box-sizing: border-box; margin: 4px 0 6px; padding: 9px 10px; min-height: 96px; resize: vertical; }
 .hw[data-w="frame"] { position: relative; padding: 0; }
+/* Ditado */
+.dc-pv { font-size: 13px; line-height: 1.35; color: var(--p2); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; flex: 1 1 0; min-height: 0; }
+.dc-ta2 { width: 100%; box-sizing: border-box; margin: 4px 0 6px; padding: 9px 10px; resize: none; }
+.dc-st { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--p3t); min-height: 16px; } .dc-st #dc-n { font-variant-numeric: tabular-nums; flex: none; }
+.dc-why { font-size: 12px; margin: 6px 0 0; color: var(--p3t); } .dc-why:empty { display: none; }
+#dc .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } #dc .acts .btn { flex: 1 1 40%; min-height: 44px; }
+#dc .dc-conf p { color: var(--p); font-weight: 600; }
+.dc-ta { min-height: 44px; }
+@media (max-height: 460px) { #dc .dialog { padding: 12px 16px; } #dc .dialog h1 { font-size: 22px; margin-bottom: 6px; } .dc-intro { display: none; } .dc-ta2 { height: 64px; min-height: 0; } #dc .acts { flex-wrap: nowrap; gap: 6px; } #dc .acts .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 13px; } #dc .dc-conf .acts .btn { font-size: 15px; } }

@@ -419,6 +419,7 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
         <button class="key" data-key="f5">F5</button>
         <button class="key" data-key="f11">F11</button>
         <button class="key" data-key="delete">Del</button>
+        <button class="key" id="dc-open" aria-label="Ditar texto">Ditar</button>
       </div>
     </div>
   </div></section>
@@ -636,6 +637,10 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
           <textarea class="fi pe-qta" id="pe-quotes" rows="5" maxlength="14000" aria-label="Suas frases" spellcheck="false"></textarea>
           <div class="set"><label>Frases</label><button class="btn sm primary" id="pe-q-save">Salvar</button></div>
         </div>
+        <h2>Ditado</h2>
+        <div class="card">
+          <div class="set"><label>Permitir ditado no PC<small id="pe-dcst">Digita o texto ditado no PC, sempre com confirmação (até 500 caracteres). Precisa estar ligado também no painel do PC</small></label><button class="switch" id="sw-dictpc" aria-label="Permitir ditado no PC"></button></div>
+        </div>
         <h2>Nota rápida</h2>
         <div class="card"><div class="set"><label>Nota<small>Fica só neste aparelho</small></label><button class="btn sm" id="pe-note-clear">Apagar</button></div></div>
       </div>
@@ -812,6 +817,17 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
     <div class="acts"><button class="btn primary" type="button" id="stk-x">Pronto</button></div>
   </div>
 </div>
+<div class="overlay hidden" id="dc">
+  <div class="dialog" role="dialog" aria-labelledby="dc-h">
+    <h1 id="dc-h">Ditado</h1>
+    <p class="dc-intro">Fale e o texto aparece aqui. Só vai para o PC se você confirmar.</p>
+    <textarea class="fi dc-ta2" id="dc-ta" rows="4" maxlength="500" aria-label="Texto ditado" placeholder="Toque em Ditar e fale" spellcheck="false"></textarea>
+    <div class="dc-st"><span id="dc-msg" role="status"></span><span id="dc-n"></span></div>
+    <p class="dc-why" id="dc-why"></p>
+    <div class="acts" id="dc-acts"><button class="btn primary" type="button" id="dc-mic">Ditar</button><button class="btn" type="button" id="dc-copy">Copiar</button><button class="btn" type="button" id="dc-clear">Limpar</button><button class="btn primary" type="button" id="dc-send">Digitar no PC</button><button class="btn" type="button" id="dc-close">Fechar</button></div>
+    <div class="dc-conf hidden" id="dc-conf"><p id="dc-conf-t"></p><div class="acts"><button class="btn" type="button" id="dc-conf-no">Cancelar</button><button class="btn primary" type="button" id="dc-conf-ok">Digitar</button></div></div>
+  </div>
+</div>
 <div class="overlay hidden" id="lay">
   <div class="dialog" role="dialog" aria-labelledby="lay-h">
     <h1 id="lay-h">Layouts</h1>
@@ -935,6 +951,7 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
 <script src="js/claude-agenda.js"></script>
 <script src="js/tempo-foco.js"></script>
 <script src="js/pessoal.js"></script>
+<script src="js/ditado.js"></script>
 <script src="js/tempo-previsao.js"></script>
 <script src="js/editar-inicio.js"></script>
 <script src="js/atalhos-deck.js"></script>
