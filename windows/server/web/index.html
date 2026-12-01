@@ -111,6 +111,7 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
 <link rel="stylesheet" href="css/dota.css">
 <link rel="stylesheet" href="css/dota-pcs-v2.css">
 <link rel="stylesheet" href="css/widgets-v2.css">
+<link rel="stylesheet" href="css/pessoal.css">
 <script>
 // Navegadores sem container queries (Chrome < 105, ex.: Chrome 96 do Android antigo):
 // reescreve cada "@container (min-width/min-height)" como classes .cq-wN/.cq-hN nas abas
@@ -584,6 +585,7 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
           <button class="set st-row" data-view="widgets" data-st-v=""><i class="st-ic" style="--ic:#30D158"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-layout-grid"/></svg></i><span class="st-t">Widgets do Início</span><span class="st-v"></span></button>
           <button class="set st-row" data-go="wx" data-st-v="wx"><i class="st-ic" style="--ic:#64D2FF"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-cloud-sun"/></svg></i><span class="st-t">Tempo</span><span class="st-v"></span></button>
           <button class="set st-row" data-go="tf" data-st-v="tf"><i class="st-ic" style="--ic:#FF9F0A"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-hourglass"/></svg></i><span class="st-t">Tempo e foco</span><span class="st-v"></span></button>
+          <button class="set st-row" data-go="pe" data-st-v="pe"><i class="st-ic" style="--ic:#BF5AF2"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-image"/></svg></i><span class="st-t">Mídia e pessoal</span><span class="st-v"></span></button>
         </div>
         <h2>Quando ficar parado</h2>
         <div class="card">
@@ -619,6 +621,23 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
         </div>
         <h2>Calendário</h2>
         <div class="card"><div class="set"><label>Mostrar só o mês<small>Nos tamanhos L e G do widget Calendário: só o mini-mês, com hoje destacado</small></label><button class="switch" id="sw-calonly" aria-label="Calendário só com o mês"></button></div></div>
+      </div>
+      <div class="st-pg" data-pg="pe" data-title="Mídia e pessoal" data-parent="home">
+        <h2>Letra da música</h2>
+        <div class="card"><div class="set"><label>Letras<small id="pe-lyst"></small></label></div></div>
+        <h2>Porta-retratos</h2>
+        <div class="card">
+          <div class="set"><label>Fotos<small id="pe-frst"></small></label></div>
+          <div class="set"><label>Trocar a foto a cada</label><select id="pe-frsec" class="sel" aria-label="Trocar a foto a cada"><option value="10">10 s</option><option value="20">20 s</option><option value="60">1 min</option><option value="300">5 min</option></select></div>
+        </div>
+        <h2>Frase do dia</h2>
+        <div class="card">
+          <div class="set"><label>Suas frases<small>Uma por linha (até 100). Vazio = lista do app</small></label></div>
+          <textarea class="fi pe-qta" id="pe-quotes" rows="5" maxlength="14000" aria-label="Suas frases" spellcheck="false"></textarea>
+          <div class="set"><label>Frases</label><button class="btn sm primary" id="pe-q-save">Salvar</button></div>
+        </div>
+        <h2>Nota rápida</h2>
+        <div class="card"><div class="set"><label>Nota<small>Fica só neste aparelho</small></label><button class="btn sm" id="pe-note-clear">Apagar</button></div></div>
       </div>
       <div class="st-pg" data-pg="wx" data-title="Tempo" data-parent="home">
         <h2 id="wx-set-h">Previsão do tempo</h2>
@@ -915,6 +934,7 @@ if (window.PCC_PANEL) document.documentElement.classList.add("panel-mode");
 <script src="js/inicio.js"></script>
 <script src="js/claude-agenda.js"></script>
 <script src="js/tempo-foco.js"></script>
+<script src="js/pessoal.js"></script>
 <script src="js/tempo-previsao.js"></script>
 <script src="js/editar-inicio.js"></script>
 <script src="js/atalhos-deck.js"></script>

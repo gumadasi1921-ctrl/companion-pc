@@ -122,7 +122,7 @@ function renderNow() {
   if (v && !volDragging) { $("vol").value = v.level; $("vol-val").textContent = v.muted ? "mudo" : v.level + "%"; }
   if (!v) $("vol-val").textContent = "";
   $("vol-ico").style.opacity = v?.muted ? 0.4 : 1;
-  tickProgress(); homeUpd("now");
+  tickProgress(); homeUpd("now"); homeUpd("lyrics");
 }
 function tickProgress() {
   const m = state.now?.media;

@@ -4,12 +4,12 @@
 //    primeiro (3 s) e cai no cache; ícones e fontes usam o cache e se atualizam em segundo plano.
 // NUNCA guarda: o WebSocket, /icon/, /dota/img/, /dl/, nada com chave (k=) ou token, nem requisições a outro endereço (os PCs).
 // Dados de PC não ficam aqui: sem rede o app mostra "PC indisponível", nunca dados velhos.
-const SHELL = "shell-2";
+const SHELL = "shell-3";
 const PRECACHE = ["/", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable.png",
   "fonts/vt323.woff2", "fonts/share-tech-mono.woff2", "icons/lucide.svg",
   // código do app (index.html só monta a página): sem estes o app não abriria offline. Lista conferida por tests/test_sw_logic.js
-  "css/base.css", "css/dota-pcs-v2.css", "css/dota.css", "css/inicio.css", "css/liquido.css", "css/nav-lateral.css", "css/widgets-v2.css",
-  "js/atalhos-deck.js", "js/claude-agenda.js", "js/conexao.js", "js/core-lume.js", "js/dota.js", "js/editar-inicio.js", "js/inicio.js", "js/layouts-pcs.js", "js/loop.js", "js/lume-ui.js", "js/nav-ajustes.js", "js/painel-pc.js", "js/painel-tocando-games.js", "js/telas-misc.js", "js/tempo-foco.js", "js/tempo-previsao.js", "js/trabalho-tarefas.js"];
+  "css/base.css", "css/dota-pcs-v2.css", "css/dota.css", "css/inicio.css", "css/liquido.css", "css/nav-lateral.css", "css/pessoal.css", "css/widgets-v2.css",
+  "js/atalhos-deck.js", "js/claude-agenda.js", "js/conexao.js", "js/core-lume.js", "js/dota.js", "js/editar-inicio.js", "js/inicio.js", "js/layouts-pcs.js", "js/loop.js", "js/lume-ui.js", "js/nav-ajustes.js", "js/painel-pc.js", "js/painel-tocando-games.js", "js/pessoal.js", "js/telas-misc.js", "js/tempo-foco.js", "js/tempo-previsao.js", "js/trabalho-tarefas.js"];
 const NET_TIMEOUT_MS = 3000;
 const NEVER = ["/ws", "/icon/", "/dota/img/", "/dl/", "/share"];
 
