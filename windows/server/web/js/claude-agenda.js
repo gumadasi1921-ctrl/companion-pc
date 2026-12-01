@@ -6,6 +6,13 @@ const CLW = {   // puro: formatação e tom (sem DOM)
   model(m) { return m ? String(m).replace(/^claude-/, "").replace(/-\d{8}$/, "").replace(/-(\d+)-(\d+)$/, " $1.$2").replace(/-(\d+)$/, " $1") : "sem dado"; },
   tok(t) { if (!t) return "sem dado"; const n = (t.in || 0) + (t.out || 0); return n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " mi" : n >= 1e3 ? Math.round(n / 1e3) + " mil" : String(n); },
   dur(s) { s = Math.max(0, Math.round(s)); const m = Math.ceil(s / 60); return m < 1 ? "agora" : m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") : Math.floor(m / 1440) + " d " + Math.floor((m % 1440) / 60) + " h"; },
+  // horário do reset no fuso do celular: hoje "14:20"; outro dia "sáb 09:00" (epoch em s; sem dado = "")
+  at(r, now) {
+    if (typeof r !== "number" || !isFinite(r)) return "";
+    const d = new Date(r * 1000), n = new Date(now * 1000), hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false });
+    if (d.toDateString() === n.toDateString()) return hm;
+    return d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "") + " " + hm;
+  },
   tone(p) { return p >= 90 ? "lo" : p >= 70 ? "mid" : "ok"; },
 };
 const clNow = () => (Date.now() + cld.off) / 1000;
@@ -70,11 +77,11 @@ Object.assign(HOME_W, {
       setText(hk(el, "cnt"), stale ? "desatualizado" : "");
       const note = stale ? `desatualizado · última leitura há ${CLW.dur(now - q.at)}` : "";
       const one = (w) => w.pct == null ? `<div class="cq-w"><span class="cq-n">${w.label}</span><span class="cq-v">sem dado</span></div>`
-        : `<div class="cq-w t-${CLW.tone(w.pct)}"><span class="cq-n">${w.label}</span><span class="cq-v">${Math.round(w.pct)}%</span><i class="cq-bar"><u style="width:${w.pct}%"></u></i><small>${w.eta ? "acaba em " + CLW.dur(w.eta - now) : w.resets ? "reinicia em " + CLW.dur(w.resets - now) : ""}</small></div>`;
+        : `<div class="cq-w t-${CLW.tone(w.pct)}"><span class="cq-n">${w.label}</span><span class="cq-v">${Math.round(w.pct)}%</span><i class="cq-bar"><u style="width:${w.pct}%"></u></i><small>${w.resets ? "renova " + (w.key === "five_hour" ? "às " : "") + CLW.at(w.resets, now) + " · em " + CLW.dur(w.resets - now) : "reset: sem dado"}${w.eta ? `<em class="cq-eta">acaba em ${CLW.dur(w.eta - now)}</em>` : ""}</small></div>`;
       if (z === "P") {
         const w = wins[0], r = 42, C = 2 * Math.PI * r, p = w.pct == null ? 0 : w.pct;
         setHtml(hk(el, "ring"), `<span class="bt-ring t-${CLW.tone(p)}" role="img" aria-label="${w.label}: ${w.pct == null ? "sem dado" : Math.round(p) + "%"}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bt-t" cx="50" cy="50" r="${r}"/><circle class="bt-f" cx="50" cy="50" r="${r}" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C * (1 - p / 100)).toFixed(1)}" transform="rotate(-90 50 50)"/></svg><b class="cq-rp">${w.pct == null ? "–" : Math.round(p) + "%"}</b></span>`);
-        setText(hk(el, "sub"), stale ? "desatualizado" : w.label);
+        setText(hk(el, "sub"), stale ? "desatualizado" : w.resets ? "renova às " + CLW.at(w.resets, now) : w.label);
         return;
       }
       if (z === "L") { setHtml(hk(el, "list"), wins.map(one).join("")); return; }
